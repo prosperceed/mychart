@@ -1,0 +1,72 @@
+"use client";
+
+import {
+  ArrowsPointingOutIcon,
+  ArrowUturnLeftIcon,
+  ArrowUturnRightIcon,
+  VariableIcon,
+  CameraIcon,
+  RectangleStackIcon,
+} from "@heroicons/react/24/outline";
+import Link from "next/link";
+import type { ChartActions } from "../../hooks/use-chart-actions";
+import { useDrawingStore } from "../../store/drawing-store";
+import { useWorkspaceStore } from "../../store/workspace-store";
+import { ToolbarButton } from "../toolbar-button";
+import { AccountMenu } from "./account-menu";
+import { ChartTypeMenu } from "./chart-type-menu";
+import { SymbolButton } from "./symbol-button";
+import { TimeframePicker } from "./timeframe-picker";
+
+const ICON = "h-[18px] w-[18px]";
+const Divider = () => <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden="true" />;
+
+export function TopBar({ actions, displayName }: { actions: ChartActions; displayName: string }) {
+  const openDialog = useWorkspaceStore((state) => state.openDialog);
+  const canUndo = useDrawingStore((state) => state.past.length > 0);
+  const canRedo = useDrawingStore((state) => state.future.length > 0);
+
+  return (
+    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-border bg-surface px-2">
+      <Link
+        href="/"
+        aria-label="Mychart homepage"
+        className="mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent font-mono text-[0.75rem] font-bold text-accent-fg"
+      >
+        M
+      </Link>
+      <SymbolButton />
+      <Divider />
+      <TimeframePicker />
+      <Divider />
+      <ChartTypeMenu />
+      <Divider />
+      <ToolbarButton label="Indicators" hint="/" onClick={() => openDialog("indicators")} className="px-2">
+        <VariableIcon className={ICON} aria-hidden="true" />
+        <span className="hidden text-[0.8125rem] lg:inline">Indicators</span>
+      </ToolbarButton>
+      <Divider />
+      <ToolbarButton label="Undo" hint="Ctrl Z" disabled={!canUndo} onClick={actions.undo}>
+        <ArrowUturnLeftIcon className={ICON} aria-hidden="true" />
+      </ToolbarButton>
+      <ToolbarButton label="Redo" hint="Ctrl Y" disabled={!canRedo} onClick={actions.redo}>
+        <ArrowUturnRightIcon className={ICON} aria-hidden="true" />
+      </ToolbarButton>
+
+      <div className="ml-auto flex items-center gap-1">
+        <ToolbarButton label="Layouts" hint="Ctrl S" onClick={() => openDialog("layouts")} className="px-2">
+          <RectangleStackIcon className={ICON} aria-hidden="true" />
+          <span className="hidden text-[0.8125rem] lg:inline">Layouts</span>
+        </ToolbarButton>
+        <ToolbarButton label="Download snapshot" hint="Alt S" onClick={actions.screenshot}>
+          <CameraIcon className={ICON} aria-hidden="true" />
+        </ToolbarButton>
+        <ToolbarButton label="Full screen" hint="Shift F" onClick={actions.toggleFullscreen} className="hidden sm:inline-flex">
+          <ArrowsPointingOutIcon className={ICON} aria-hidden="true" />
+        </ToolbarButton>
+        <Divider />
+        <AccountMenu displayName={displayName} />
+      </div>
+    </header>
+  );
+}

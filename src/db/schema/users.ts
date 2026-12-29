@@ -26,6 +26,7 @@ export const timeframeEnum = pgEnum("timeframe", [
   "4h",
   "1d",
   "1w",
+  "1M",
 ]);
 
 export interface TradingRule {

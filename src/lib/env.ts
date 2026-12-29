@@ -10,6 +10,7 @@ const serverEnvSchema = z.object({
     .string()
     .min(32, "NEON_AUTH_COOKIE_SECRET must be at least 32 characters"),
   GROQ_API_KEY: z.string().min(1, "GROQ_API_KEY is required"),
+  TWELVE_DATA_API_KEY: z.string().min(1, "TWELVE_DATA_API_KEY is required"),
 });
 
 const clientEnvSchema = z.object({

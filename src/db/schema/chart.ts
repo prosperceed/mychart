@@ -13,6 +13,7 @@ import { profiles, timeframeEnum } from "./users";
 
 export const chartTypeEnum = pgEnum("chart_type", [
   "candle",
+  "hollow_candle",
   "bar",
   "line",
   "area",
@@ -22,13 +23,18 @@ export const chartTypeEnum = pgEnum("chart_type", [
 export const drawingToolEnum = pgEnum("drawing_tool", [
   "trend_line",
   "ray",
+  "extended_line",
   "horizontal_line",
+  "horizontal_ray",
   "vertical_line",
+  "arrow",
   "parallel_channel",
   "rectangle",
+  "brush",
   "fib_retracement",
   "fib_extension",
   "price_range",
+  "date_price_range",
   "long_position",
   "short_position",
   "text",
@@ -42,7 +48,8 @@ export interface DrawingPoint {
 export interface DrawingStyle {
   color: string;
   lineWidth: number;
-  label?: string;
+  dashed: boolean;
+  text?: string;
 }
 
 export interface IndicatorConfig {

@@ -1,73 +1,51 @@
 "use client";
 
-import { useWorkspaceStore } from "../store/workspace-store";
-import { WatchlistRail } from "./watchlist-rail";
-import { WorkspaceSidebar } from "./workspace-sidebar";
-import { WorkspaceTopbar } from "./workspace-topbar";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useChartActions } from "../hooks/use-chart-actions";
+import { useKeyboardShortcuts } from "../hooks/use-keyboard-shortcuts";
+import { useSessionPersistence } from "../hooks/use-session-persistence";
+import { ChartCanvas } from "./chart/chart-canvas";
+import { DialogHost } from "./dialogs/dialog-host";
+import { DrawingToolbar } from "./drawing-toolbar/drawing-toolbar";
+import { ChartServicesProvider } from "./providers/chart-services";
+import { SidePanel } from "./side-panel/side-panel";
+import { StatusBar } from "./status-bar/status-bar";
+import { TopBar } from "./top-bar/top-bar";
 
 interface WorkspaceShellProps {
+  userId: string;
   displayName: string;
-  sessionMode: "mock" | "neon";
 }
 
-const VIEW_CONTENT = {
-  chart: {
-    eyebrow: "Chart canvas",
-    title: "Focused workspace ready for market data.",
-    body: "Select any symbol from the watchlist rail and switch timeframes above. Live OHLC candles and persistent drawing tools connect in the next phase.",
-  },
-  journal: {
-    eyebrow: "Activity journal",
-    title: "Record decisions while reasoning is fresh.",
-    body: "Structured trade entries, pre-trade checklists, and rule adherence logs are modeled in the committed database schema and ready for form wiring.",
-  },
-  review: {
-    eyebrow: "Habit review",
-    title: "Measure patterns across your own sessions.",
-    body: "The Groq-powered review assistant will evaluate logged journal entries against your stated rules without generating signals or executing trades.",
-  },
-};
-
-export function WorkspaceShell({
-  displayName,
-  sessionMode,
-}: WorkspaceShellProps) {
-  const activeView = useWorkspaceStore((state) => state.activeView);
-  const activeSymbol = useWorkspaceStore((state) => state.activeSymbol);
-  const activeTimeframe = useWorkspaceStore((state) => state.activeTimeframe);
-  const watchlistOpen = useWorkspaceStore((state) => state.watchlistOpen);
-
-  const view = VIEW_CONTENT[activeView];
+function WorkspaceLayout({ displayName }: { displayName: string }) {
+  const hydrated = useSessionPersistence();
+  const actions = useChartActions();
+  useKeyboardShortcuts(actions);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-bg text-fg">
-      <WorkspaceSidebar />
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <WorkspaceTopbar
-          displayName={displayName}
-          sessionMode={sessionMode}
-        />
-
-        <main className="flex flex-1 flex-col items-center justify-center overflow-y-auto p-6 md:p-10">
-          <div className="w-full max-w-xl rounded-2xl border border-border bg-surface p-8 md:p-10">
-            <p className="font-mono text-[0.6875rem] tracking-[0.12em] text-accent uppercase">
-              {view.eyebrow}
-              {activeView === "chart"
-                ? ` · ${activeSymbol} · ${activeTimeframe}`
-                : ""}
-            </p>
-            <h1 className="mt-3 text-[1.625rem] font-bold leading-[1.15] tracking-[-0.03em] text-fg">
-              {view.title}
-            </h1>
-            <p className="mt-4 text-[0.9375rem] leading-[1.65] text-fg-muted">
-              {view.body}
-            </p>
-          </div>
-        </main>
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-bg text-fg">
+      <TopBar actions={actions} displayName={displayName} />
+      <div className="flex min-h-0 flex-1">
+        <DrawingToolbar actions={actions} />
+        {hydrated ? (
+          <ChartCanvas actions={actions} />
+        ) : (
+          <div className="flex-1 bg-bg" role="status" aria-label="Restoring your workspace" />
+        )}
+        <SidePanel />
       </div>
-
-      {watchlistOpen ? <WatchlistRail /> : null}
+      <StatusBar />
+      <DialogHost />
     </div>
+  );
+}
+
+export function WorkspaceShell({ userId, displayName }: WorkspaceShellProps) {
+  return (
+    <TooltipProvider delayDuration={350} skipDelayDuration={150}>
+      <ChartServicesProvider userId={userId}>
+        <WorkspaceLayout displayName={displayName} />
+      </ChartServicesProvider>
+    </TooltipProvider>
   );
 }

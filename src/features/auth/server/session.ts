@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getServerEnv } from "@/lib/env";
 import type { AuthSession, UserRole } from "../schemas/auth.schema";
 import { createSessionToken, verifySessionToken } from "./session-token";
@@ -18,6 +19,7 @@ export async function getSession(): Promise<AuthSession | null> {
   if (!token) {
     return null;
   }
+  await connection();
   const { NEON_AUTH_COOKIE_SECRET } = getServerEnv();
   return verifySessionToken(token, NEON_AUTH_COOKIE_SECRET);
 }

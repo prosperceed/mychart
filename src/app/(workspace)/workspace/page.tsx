@@ -10,7 +10,7 @@ const WorkspaceShell = dynamic(
   {
     loading: () => (
       <div className="flex h-screen w-full items-center justify-center bg-bg font-mono text-[0.75rem] tracking-[0.08em] text-fg-muted uppercase">
-        Loading workspace...
+        Loading workspace
       </div>
     ),
   },
@@ -19,7 +19,7 @@ const WorkspaceShell = dynamic(
 async function AuthenticatedWorkspace() {
   const user = await requireUser();
   return (
-    <WorkspaceShell displayName={user.displayName} sessionMode={user.mode} />
+    <WorkspaceShell userId={user.userId} displayName={user.displayName} />
   );
 }
 
@@ -28,7 +28,7 @@ export default function WorkspacePage() {
     <Suspense
       fallback={
         <div className="flex h-screen w-full items-center justify-center bg-bg font-mono text-[0.75rem] tracking-[0.08em] text-fg-muted uppercase">
-          Opening workspace...
+          Opening workspace
         </div>
       }
     >

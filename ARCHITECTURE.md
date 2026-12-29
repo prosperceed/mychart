@@ -59,3 +59,25 @@ src/
 - **Trading & journal:** `trading_accounts` (`base_currency`), `account_cashflows` (`deposit` | `withdrawal`), `trades` (`source`: `manual` | `csv` | `broker`, exact `numeric` money/quantities, UTC `timestamptz`, unique `(account_id, external_id)` for duplicate detection), `trade_fills` (partial fills), `journal_notes`, `tags`, `trade_tags`
 - **Charting:** `watchlists`, `watchlist_items`, `chart_layouts` (`chart_type`, `indicators` JSONB), `drawings` (per user, layout, symbol, timeframe)
 - **Assistant:** `ai_reports`, `habit_observations`
+
+## Chart Workspace
+
+```text
+src/features/chart/
+├── types/          # ChartEngine, MarketDataProvider, indicator and storage contracts
+├── indicators/     # Pure, unit-tested indicator maths and the indicator catalogue
+├── engine/         # KLineChart adapter (the only code that imports klinecharts)
+│   └── overlays/   # Custom drawing tools: fib, positions, ranges, shapes, text
+├── market/         # Browser MarketDataProvider: API client, Gate.io WebSocket, polling
+├── server/         # Upstream sources (Gate.io, Twelve Data), cached market service
+├── persistence/    # ChartStorage implementation (per-user browser storage)
+├── store/          # Zustand: chart settings, drawings + undo history, workspace UI, feed
+├── hooks/          # Engine sync, persistence, shortcuts, quotes, symbol search
+└── components/     # Top bar, drawing toolbar, canvas, side panel, status bar, dialogs
+```
+
+**Data flow.** The browser calls `/api/market/{candles,quotes,search}`. Each route checks the session, validates the query with Zod, and calls the cached market service. Responses from Gate.io (crypto) and Twelve Data (forex, stocks, indices, ETFs, commodities) are parsed with Zod. The Twelve Data key stays on the server. Live crypto bars stream from the Gate.io WebSocket in the browser. Other markets poll every 30 seconds.
+
+**Engine boundary.** Features talk only to `ChartEngine`. `KLineChartEngine` implements it and is loaded with a dynamic import, so no chart code reaches the landing page or the server. Indicators are computed by Mychart's own tested functions and registered as KLineChart indicators. Heikin Ashi is a tested data transform.
+
+**Persistence.** The session (symbol, timeframe, chart type, scale, timezone, indicators, watchlist), named layouts, and drawings per symbol are saved through `ChartStorage`. Today that is per-user browser storage. The database tables and enums are ready for a server implementation once Neon Auth and the database are live.
