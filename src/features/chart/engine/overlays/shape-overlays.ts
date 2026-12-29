@@ -1,34 +1,6 @@
 import type { OverlayTemplate } from "klinecharts";
 import { alpha } from "../klinechart-theme";
-import { boxFigure, overlayColor, overlayText } from "./shared";
-
-const ARROW_SIZE = 12;
-
-export const arrowOverlay: OverlayTemplate = {
-  name: "mcArrow",
-  totalStep: 3,
-  needDefaultPointFigure: true,
-  needDefaultXAxisFigure: true,
-  needDefaultYAxisFigure: true,
-  createPointFigures: ({ coordinates, overlay }) => {
-    if (coordinates.length < 2) return [];
-    const [from, to] = coordinates;
-    const angle = Math.atan2(to.y - from.y, to.x - from.x);
-    const head = [angle - Math.PI / 7, angle + Math.PI / 7].map((a) => ({
-      x: to.x - ARROW_SIZE * Math.cos(a),
-      y: to.y - ARROW_SIZE * Math.sin(a),
-    }));
-    const color = overlayColor(overlay);
-    return [
-      { type: "line", attrs: { coordinates: [from, to] } },
-      {
-        type: "polygon",
-        attrs: { coordinates: [to, head[0], head[1]] },
-        styles: { style: "fill", color },
-      },
-    ];
-  },
-};
+import { boxText, compact, fillFigure, fontFamily, readStyle } from "./style";
 
 export const rectangleOverlay: OverlayTemplate = {
   name: "mcRectangle",
@@ -36,10 +8,25 @@ export const rectangleOverlay: OverlayTemplate = {
   needDefaultPointFigure: true,
   needDefaultXAxisFigure: true,
   needDefaultYAxisFigure: true,
-  createPointFigures: ({ coordinates, overlay }) => {
+  createPointFigures: ({ coordinates, overlay, bounding }) => {
     if (coordinates.length < 2) return [];
+    const style = readStyle(overlay);
     const [a, b] = coordinates;
-    return [boxFigure(a.x, a.y, b.x, b.y, overlayColor(overlay), 0.15)];
+    const left = style.extendLeft ? 0 : Math.min(a.x, b.x);
+    const right = style.extendRight ? bounding.width : Math.max(a.x, b.x);
+    const top = Math.min(a.y, b.y);
+    const bottom = Math.max(a.y, b.y);
+    const corners = [
+      { x: left, y: top },
+      { x: right, y: top },
+      { x: right, y: bottom },
+      { x: left, y: bottom },
+    ];
+    return compact([
+      fillFigure(corners, style),
+      { type: "line", attrs: { coordinates: [...corners, corners[0]] } },
+      ...boxText(corners[0], corners[2], style),
+    ]);
   },
 };
 
@@ -51,22 +38,26 @@ export const textOverlay: OverlayTemplate = {
   needDefaultYAxisFigure: true,
   createPointFigures: ({ coordinates, overlay }) => {
     if (coordinates.length < 1) return [];
-    const color = overlayColor(overlay);
+    const style = readStyle(overlay);
+    const background = style.fill ? alpha(style.fillColor, style.fillOpacity) : "transparent";
+    const align: CanvasTextAlign = style.textAlign;
     return [
       {
         type: "text",
         attrs: {
           x: coordinates[0].x,
           y: coordinates[0].y,
-          text: overlayText(overlay) || "Text",
-          align: "left",
-          baseline: "bottom",
+          text: style.text || "Text",
+          align,
+          baseline: { top: "bottom", middle: "middle", bottom: "top" }[style.textVerticalAlign],
         },
         styles: {
-          color,
-          size: 14,
-          backgroundColor: alpha(color, 0.1),
-          borderColor: alpha(color, 0.35),
+          color: style.textColor,
+          size: style.fontSize,
+          weight: `${style.italic ? "italic " : ""}${style.bold ? 700 : 500}`,
+          family: fontFamily(),
+          backgroundColor: background,
+          borderColor: style.fill ? alpha(style.fillColor, Math.min(1, style.fillOpacity * 3)) : "transparent",
           borderSize: 1,
           borderRadius: 4,
           paddingLeft: 8,

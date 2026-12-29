@@ -1,6 +1,8 @@
 "use client";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useAlertMonitor } from "../hooks/use-alert-monitor";
+import { useAlertPersistence } from "../hooks/use-alert-persistence";
 import { useChartActions } from "../hooks/use-chart-actions";
 import { useKeyboardShortcuts } from "../hooks/use-keyboard-shortcuts";
 import { useSessionPersistence } from "../hooks/use-session-persistence";
@@ -19,6 +21,8 @@ interface WorkspaceShellProps {
 
 function WorkspaceLayout({ displayName }: { displayName: string }) {
   const hydrated = useSessionPersistence();
+  useAlertPersistence();
+  useAlertMonitor();
   const actions = useChartActions();
   useKeyboardShortcuts(actions);
 

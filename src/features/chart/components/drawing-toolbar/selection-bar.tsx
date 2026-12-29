@@ -1,85 +1,78 @@
 "use client";
 
-import { TrashIcon } from "@heroicons/react/24/outline";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { BellIcon, Cog6ToothIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { cn } from "@/lib/utils";
 import { TOOL_META } from "../../data/drawing-tools";
+import { TOOL_CAPABILITIES } from "../../data/tool-styles";
 import type { ChartActions } from "../../hooks/use-chart-actions";
-import { DRAWING_COLORS, useDrawingStore } from "../../store/drawing-store";
-import type { DrawingStyle } from "../../types/engine";
-import { useChartServices } from "../providers/chart-services";
+import { useDrawingEditor } from "../../hooks/use-drawing-editor";
+import { useDrawingStore } from "../../store/drawing-store";
+import { useWorkspaceStore } from "../../store/workspace-store";
+import type { LineStyle } from "../../types/engine";
+import { ColorField } from "../settings/color-field";
 import { ToolbarButton } from "../toolbar-button";
 
-const WIDTHS = [1, 2, 3, 4];
+const NEXT_LINE_STYLE: Record<LineStyle, LineStyle> = { solid: "dashed", dashed: "dotted", dotted: "solid" };
+const LINE_CLASS: Record<LineStyle, string> = { solid: "border-solid", dashed: "border-dashed", dotted: "border-dotted" };
+const ALERTABLE = new Set(["horizontal_line", "horizontal_ray"]);
 
 export function SelectionBar({ actions }: { actions: ChartActions }) {
-  const { engine } = useChartServices();
   const selected = useDrawingStore((state) => state.selected);
-  const setDefaultStyle = useDrawingStore((state) => state.setStyle);
-  if (!selected || !engine) return null;
+  const openDrawingSettings = useWorkspaceStore((state) => state.openDrawingSettings);
+  const openAlertDialog = useWorkspaceStore((state) => state.openAlertDialog);
+  const update = useDrawingEditor(selected);
+  if (!selected) return null;
 
-  const update = (patch: Partial<DrawingStyle>) => {
-    engine.updateDrawing(selected.id, { ...selected.style, ...patch });
-    setDefaultStyle(patch.text === undefined ? patch : {});
-  };
+  const caps = TOOL_CAPABILITIES[selected.tool];
+  const { style } = selected;
 
   return (
-    <div className="pointer-events-auto absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-border bg-surface/95 p-1 shadow-[0_14px_36px_-18px_rgba(0,0,0,0.5)] backdrop-blur">
+    <div className="pointer-events-auto absolute top-3 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-border bg-surface/95 p-1 shadow-[0_14px_36px_-18px_rgba(0,0,0,0.5)] backdrop-blur">
       <span className="px-2 text-[0.75rem] font-medium whitespace-nowrap text-fg-muted">{TOOL_META[selected.tool].label}</span>
-      <Popover>
-        <PopoverTrigger
-          aria-label="Line colour"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-surface-subtle"
-        >
-          <span className="h-4 w-4 rounded-full border border-border-strong" style={{ backgroundColor: selected.style.color }} />
-        </PopoverTrigger>
-        <PopoverContent align="center" className="grid grid-cols-4 gap-1.5 p-2">
-          {DRAWING_COLORS.map((color) => (
-            <button
-              key={color}
-              type="button"
-              aria-label={`Colour ${color}`}
-              onClick={() => update({ color })}
-              className={cn(
-                "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110",
-                selected.style.color === color ? "border-fg" : "border-transparent",
-              )}
-              style={{ backgroundColor: color }}
-            />
-          ))}
-        </PopoverContent>
-      </Popover>
-      <div className="flex items-center rounded-lg" role="group" aria-label="Line width">
-        {WIDTHS.map((width) => (
-          <ToolbarButton
-            key={width}
-            label={`${width}px line`}
-            active={selected.style.lineWidth === width}
-            onClick={() => update({ lineWidth: width })}
-          >
-            <span className="block w-4 rounded-full bg-current" style={{ height: width }} />
+      {caps.line ? (
+        <>
+          <ColorField label="Line colour" value={style.color} onChange={(color) => update({ color })} />
+          <ToolbarButton label={`Line width ${style.lineWidth}px`} onClick={() => update({ lineWidth: (style.lineWidth % 4) + 1 })} className="w-10">
+            <span className="block w-4 rounded-full bg-current" style={{ height: style.lineWidth }} />
           </ToolbarButton>
-        ))}
-      </div>
-      <ToolbarButton label="Dashed line" active={selected.style.dashed} onClick={() => update({ dashed: !selected.style.dashed })}>
-        <span className="block w-4 border-t-2 border-dashed border-current" />
-      </ToolbarButton>
-      {selected.tool === "text" ? (
-        <input
-          key={selected.id}
-          aria-label="Text"
-          autoFocus={!selected.style.text}
-          defaultValue={selected.style.text ?? ""}
-          placeholder="Write a note"
-          maxLength={500}
-          onBlur={(event) => update({ text: event.target.value })}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-          }}
-          className="h-8 w-48 rounded-lg border border-border bg-surface-subtle px-2.5 text-[0.8125rem] outline-none focus:border-accent"
+          <ToolbarButton label={`Line style: ${style.lineStyle}`} onClick={() => update({ lineStyle: NEXT_LINE_STYLE[style.lineStyle] })}>
+            <span className={cn("block w-4 border-t-2 border-current", LINE_CLASS[style.lineStyle])} />
+          </ToolbarButton>
+        </>
+      ) : null}
+      {caps.fill ? (
+        <ColorField
+          label="Background"
+          value={style.fillColor}
+          onChange={(fillColor) => update({ fillColor, fill: true })}
+          opacity={style.fill ? style.fillOpacity : 0}
+          onOpacityChange={(fillOpacity) => update({ fillOpacity, fill: fillOpacity > 0 })}
         />
       ) : null}
-      <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+      {caps.text ? (
+        <input
+          key={selected.id}
+          aria-label="Text on drawing"
+          autoFocus={selected.tool === "text" && style.text === "Text"}
+          defaultValue={style.text}
+          placeholder="Add text"
+          maxLength={500}
+          onChange={(event) => update({ text: event.target.value })}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
+          }}
+          className="h-8 w-40 shrink-0 rounded-lg border border-border bg-surface-subtle px-2.5 text-[0.8125rem] outline-none focus:border-accent"
+        />
+      ) : null}
+      <span className="mx-0.5 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
+      {ALERTABLE.has(selected.tool) ? (
+        <ToolbarButton label="Add alert at this line" onClick={() => openAlertDialog({ price: selected.points[0]?.price })}>
+          <BellIcon className="h-4 w-4" aria-hidden="true" />
+        </ToolbarButton>
+      ) : null}
+      <ToolbarButton label="Settings" hint="Double-click" onClick={() => openDrawingSettings(selected.id)}>
+        <Cog6ToothIcon className="h-4 w-4" aria-hidden="true" />
+      </ToolbarButton>
       <ToolbarButton label="Remove drawing" hint="Delete" onClick={actions.removeSelected} className="hover:text-danger">
         <TrashIcon className="h-4 w-4" aria-hidden="true" />
       </ToolbarButton>

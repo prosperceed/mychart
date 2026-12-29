@@ -1,3 +1,4 @@
+import type { ChartAppearance } from "./appearance";
 import type { IndicatorInstance } from "./indicator";
 import type { Instrument, MarketDataProvider, Timeframe } from "./market";
 
@@ -43,18 +44,61 @@ export interface DrawingPoint {
   price: number;
 }
 
+export type LineStyle = "solid" | "dashed" | "dotted";
+export type TextAlign = "left" | "center" | "right";
+export type TextVerticalAlign = "top" | "middle" | "bottom";
+
 export interface DrawingStyle {
   color: string;
   lineWidth: number;
-  dashed: boolean;
-  text?: string;
+  lineStyle: LineStyle;
+  extendLeft: boolean;
+  extendRight: boolean;
+  fill: boolean;
+  fillColor: string;
+  fillOpacity: number;
+  gradient: boolean;
+  gradientColor: string;
+  text: string;
+  textColor: string;
+  fontSize: number;
+  bold: boolean;
+  italic: boolean;
+  textAlign: TextAlign;
+  textVerticalAlign: TextVerticalAlign;
 }
+
+export const DEFAULT_DRAWING_STYLE: DrawingStyle = {
+  color: "#63b56c",
+  lineWidth: 2,
+  lineStyle: "solid",
+  extendLeft: false,
+  extendRight: false,
+  fill: true,
+  fillColor: "#63b56c",
+  fillOpacity: 0.15,
+  gradient: false,
+  gradientColor: "#5b8def",
+  text: "",
+  textColor: "#63b56c",
+  fontSize: 13,
+  bold: false,
+  italic: false,
+  textAlign: "center",
+  textVerticalAlign: "top",
+};
 
 export interface Drawing {
   id: string;
   tool: DrawingTool;
   points: DrawingPoint[];
   style: DrawingStyle;
+}
+
+export interface AlertLine {
+  id: string;
+  price: number;
+  label: string;
 }
 
 export type DataStatus =
@@ -66,6 +110,8 @@ export interface ChartEngineEvents {
   drawingsChange: Drawing[];
   drawingSelect: Drawing | null;
   drawingComplete: DrawingTool;
+  drawingSettings: Drawing;
+  alertMove: { id: string; price: number };
   dataStatus: DataStatus;
   lastCandle: { close: number; open: number; time: number } | null;
 }
@@ -77,6 +123,8 @@ export type EngineListener<K extends keyof ChartEngineEvents> = (
 export interface ChartEngine {
   load(instrument: Instrument, timeframe: Timeframe, provider: MarketDataProvider): void;
   setTheme(theme: EngineTheme): void;
+  setAppearance(appearance: ChartAppearance): void;
+  setAlerts(alerts: AlertLine[]): void;
   setChartType(type: ChartType): void;
   setIndicators(indicators: IndicatorInstance[]): void;
   setPriceScale(mode: PriceScaleMode): void;
@@ -87,6 +135,7 @@ export interface ChartEngine {
   getDrawings(): Drawing[];
   setDrawings(drawings: Drawing[]): void;
   updateDrawing(id: string, style: DrawingStyle): void;
+  moveDrawing(id: string, points: DrawingPoint[]): void;
   removeDrawing(id: string): void;
   setDrawingsVisible(visible: boolean): void;
   setDrawingsLocked(locked: boolean): void;

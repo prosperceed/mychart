@@ -9,6 +9,8 @@ import type { ChartActions } from "../../hooks/use-chart-actions";
 import type { ChartEngine } from "../../types/engine";
 import { SelectionBar } from "../drawing-toolbar/selection-bar";
 import { useChartServices } from "../providers/chart-services";
+import { AlertToasts } from "./alert-toasts";
+import { ChartBackdrop } from "./chart-backdrop";
 import { ChartStatusOverlay } from "./chart-status-overlay";
 import { DrawingHint } from "./drawing-hint";
 
@@ -40,11 +42,13 @@ export function ChartCanvas({ actions }: { actions: ChartActions }) {
   useDrawingPersistence(engine);
 
   return (
-    <div className="relative min-h-0 min-w-0 flex-1 bg-bg">
+    <div className="relative min-h-0 min-w-0 flex-1">
+      <ChartBackdrop />
       <div ref={containerRef} className="absolute inset-0" aria-label="Price chart" role="img" />
       <ChartStatusOverlay />
       <DrawingHint />
       <SelectionBar actions={actions} />
+      <AlertToasts />
     </div>
   );
 }

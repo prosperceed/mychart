@@ -1,10 +1,13 @@
 import type { ChartSettings } from "../store/chart-store";
+import type { PriceAlert } from "./alert";
+import type { ChartAppearance } from "./appearance";
 import type { Drawing } from "./engine";
 import type { Instrument } from "./market";
 
 export interface WorkspaceSession {
   settings: ChartSettings;
   watchlist: Instrument[];
+  appearance: ChartAppearance;
 }
 
 export interface SavedLayout {
@@ -22,4 +25,6 @@ export interface ChartStorage {
   listLayouts(): Promise<SavedLayout[]>;
   saveLayout(name: string, settings: ChartSettings): Promise<SavedLayout>;
   deleteLayout(id: string): Promise<void>;
+  loadAlerts(): Promise<PriceAlert[]>;
+  saveAlerts(alerts: PriceAlert[]): Promise<void>;
 }

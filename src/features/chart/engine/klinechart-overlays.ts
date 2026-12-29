@@ -1,19 +1,29 @@
 import { registerOverlay } from "klinecharts";
 import type { DrawingTool } from "../types/engine";
+import { alertLineOverlay } from "./overlays/alert-overlay";
+import { channelOverlay } from "./overlays/channel-overlay";
 import { fibExtensionOverlay, fibRetracementOverlay } from "./overlays/fib-overlays";
+import { registerChartFigures } from "./overlays/figures";
+import {
+  arrowOverlay,
+  horizontalLineOverlay,
+  horizontalRayOverlay,
+  lineOverlay,
+  verticalLineOverlay,
+} from "./overlays/line-overlays";
 import { datePriceRangeOverlay, priceRangeOverlay } from "./overlays/measure-overlays";
 import { longPositionOverlay, shortPositionOverlay } from "./overlays/position-overlays";
-import { arrowOverlay, rectangleOverlay, textOverlay } from "./overlays/shape-overlays";
+import { rectangleOverlay, textOverlay } from "./overlays/shape-overlays";
 
 export const OVERLAY_NAMES: Record<DrawingTool, string> = {
-  trend_line: "segment",
-  ray: "rayLine",
-  extended_line: "straightLine",
-  horizontal_line: "horizontalStraightLine",
-  horizontal_ray: "horizontalRayLine",
-  vertical_line: "verticalStraightLine",
+  trend_line: "mcLine",
+  ray: "mcLine",
+  extended_line: "mcLine",
+  horizontal_line: "mcHorizontalLine",
+  horizontal_ray: "mcHorizontalRay",
+  vertical_line: "mcVerticalLine",
   arrow: "mcArrow",
-  parallel_channel: "parallelStraightLine",
+  parallel_channel: "mcChannel",
   rectangle: "mcRectangle",
   brush: "brush",
   fib_retracement: "mcFibRetracement",
@@ -25,19 +35,19 @@ export const OVERLAY_NAMES: Record<DrawingTool, string> = {
   text: "mcText",
 };
 
-const TOOLS_BY_OVERLAY = new Map(
-  Object.entries(OVERLAY_NAMES).map(([tool, name]) => [name, tool as DrawingTool]),
-);
-
-export const toolFromOverlay = (name: string) => TOOLS_BY_OVERLAY.get(name) ?? null;
-
 let registered = false;
 
 export function registerChartOverlays() {
   if (registered) return;
   registered = true;
+  registerChartFigures();
   [
+    lineOverlay,
     arrowOverlay,
+    horizontalLineOverlay,
+    horizontalRayOverlay,
+    verticalLineOverlay,
+    channelOverlay,
     rectangleOverlay,
     textOverlay,
     fibRetracementOverlay,
@@ -46,5 +56,6 @@ export function registerChartOverlays() {
     datePriceRangeOverlay,
     longPositionOverlay,
     shortPositionOverlay,
+    alertLineOverlay,
   ].forEach((template) => registerOverlay(template));
 }

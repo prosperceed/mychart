@@ -1,8 +1,9 @@
-import type { Chart, DeepPartial, Overlay, OverlayEvent, OverlayMode, OverlayStyle } from "klinecharts";
-import type { Drawing, DrawingStyle, DrawingTool, MagnetMode } from "../types/engine";
+import type { Chart, Overlay, OverlayEvent, OverlayMode } from "klinecharts";
+import type { Drawing, DrawingPoint, DrawingStyle, DrawingTool, MagnetMode } from "../types/engine";
 import type { EngineEvents } from "./engine-events";
-import { OVERLAY_NAMES, toolFromOverlay } from "./klinechart-overlays";
+import { OVERLAY_NAMES } from "./klinechart-overlays";
 import { defaultPositionPoints } from "./overlays/position-overlays";
+import { overlayStyles, readExtend, readStyle } from "./overlays/style";
 
 const GROUP = "drawings";
 const MAGNET: Record<MagnetMode, OverlayMode> = {
@@ -11,19 +12,18 @@ const MAGNET: Record<MagnetMode, OverlayMode> = {
   strong: "strong_magnet",
 };
 
-function overlayStyles(style: DrawingStyle): DeepPartial<OverlayStyle> {
-  return {
-    line: {
-      color: style.color,
-      size: style.lineWidth,
-      style: style.dashed ? "dashed" : "solid",
-      dashedValue: [6, 4],
-    },
-  };
-}
+const toPoints = (points: DrawingPoint[]) =>
+  points.map((point) => ({ timestamp: point.time, value: point.price }));
 
-function readStyle(overlay: Overlay<unknown>): DrawingStyle {
-  return overlay.extendData as DrawingStyle;
+function toDrawing(overlay: Overlay<unknown>): Drawing | null {
+  const { tool } = readExtend(overlay);
+  if (!tool) return null;
+  return {
+    id: overlay.id,
+    tool,
+    style: readStyle(overlay),
+    points: overlay.points.map((point) => ({ time: point.timestamp ?? 0, price: point.value ?? 0 })),
+  };
 }
 
 export class DrawingController {
@@ -57,18 +57,7 @@ export class DrawingController {
     return this.chart
       .getOverlays({ groupId: GROUP })
       .filter((overlay) => overlay.id !== this.pendingId)
-      .flatMap((overlay) => {
-        const tool = toolFromOverlay(overlay.name);
-        if (!tool) return [];
-        return [
-          {
-            id: overlay.id,
-            tool,
-            style: readStyle(overlay),
-            points: overlay.points.map((point) => ({ time: point.timestamp ?? 0, price: point.value ?? 0 })),
-          },
-        ];
-      });
+      .flatMap((overlay) => toDrawing(overlay) ?? []);
   }
 
   replace(drawings: Drawing[]) {
@@ -82,7 +71,14 @@ export class DrawingController {
   }
 
   update(id: string, style: DrawingStyle) {
-    this.chart.overrideOverlay({ id, extendData: style, styles: overlayStyles(style) });
+    const tool = this.find(id)?.tool;
+    if (!tool) return;
+    this.chart.overrideOverlay({ id, extendData: { tool, style }, styles: overlayStyles(style) });
+    this.changed();
+  }
+
+  movePoints(id: string, points: DrawingPoint[]) {
+    this.chart.overrideOverlay({ id, points: toPoints(points) });
     this.changed();
   }
 
@@ -112,14 +108,18 @@ export class DrawingController {
       groupId: GROUP,
       lock,
       mode: this.mode,
-      extendData: style,
+      extendData: { tool, style },
       styles: overlayStyles(style),
-      points: points.map((point) => ({ timestamp: point.time, value: point.price })),
+      points: toPoints(points),
       onDrawEnd: (event) => this.finish(event),
       onPressedMoveEnd: () => this.changed(),
       onRemoved: () => this.changed(),
       onSelected: ({ overlay }) => this.events.emit("drawingSelect", this.find(overlay.id)),
       onDeselected: () => this.events.emit("drawingSelect", null),
+      onDoubleClick: ({ overlay }) => {
+        const drawing = this.find(overlay.id);
+        if (drawing) this.events.emit("drawingSettings", drawing);
+      },
     });
     return id;
   }
@@ -130,7 +130,7 @@ export class DrawingController {
       const points = defaultPositionPoints(chart, overlay);
       if (points) chart.overrideOverlay({ id: overlay.id, points });
     }
-    const tool = toolFromOverlay(overlay.name);
+    const { tool } = readExtend(overlay);
     this.changed();
     if (tool) this.events.emit("drawingComplete", tool);
     this.events.emit("drawingSelect", this.find(overlay.id));

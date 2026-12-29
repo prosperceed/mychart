@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useChartServices } from "../components/providers/chart-services";
+import { useAppearanceStore } from "../store/appearance-store";
 import { selectSettings, useChartStore } from "../store/chart-store";
 import { useWorkspaceStore } from "../store/workspace-store";
 
@@ -25,6 +26,7 @@ export function useSessionPersistence(): boolean {
         if (cancelled || !session) return;
         useChartStore.getState().applySettings(session.settings);
         useWorkspaceStore.getState().setWatchlist(session.watchlist);
+        useAppearanceStore.getState().setAppearance(session.appearance);
       })
       .catch(reportSaveError)
       .finally(() => {
@@ -45,17 +47,20 @@ export function useSessionPersistence(): boolean {
           .saveSession({
             settings: selectSettings(useChartStore.getState()),
             watchlist: useWorkspaceStore.getState().watchlist,
+            appearance: useAppearanceStore.getState().appearance,
           })
           .catch(reportSaveError);
       }, SAVE_DELAY_MS);
     };
     const unsubscribeChart = useChartStore.subscribe(save);
+    const unsubscribeAppearance = useAppearanceStore.subscribe(save);
     const unsubscribeWorkspace = useWorkspaceStore.subscribe((state, previous) => {
       if (state.watchlist !== previous.watchlist) save();
     });
     return () => {
       clearTimeout(timer);
       unsubscribeChart();
+      unsubscribeAppearance();
       unsubscribeWorkspace();
     };
   }, [hydrated, storage]);

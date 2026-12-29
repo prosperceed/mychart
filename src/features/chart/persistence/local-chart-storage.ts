@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import {
+  alertsSchema,
   drawingsSchema,
   savedLayoutsSchema,
   sessionSchema,
@@ -52,5 +53,7 @@ export function createLocalChartStorage(userId: string): ChartStorage {
       return layout;
     },
     deleteLayout: async (id) => write(layoutsKey, listLayouts().filter((item) => item.id !== id)),
+    loadAlerts: async () => read(`${prefix}:alerts`, alertsSchema) ?? [],
+    saveAlerts: async (alerts) => write(`${prefix}:alerts`, alerts),
   };
 }

@@ -33,6 +33,7 @@ export function useKeyboardShortcuts(actions: ChartActions) {
         if (event.code === "KeyR") return run(actions.resetView);
         if (event.code === "KeyS") return run(actions.screenshot);
         if (event.code === "KeyW") return run(actions.addCurrentToWatchlist);
+        if (event.code === "KeyA") return run(() => workspace.openAlertDialog({}));
         return;
       }
       if (mod && event.code === "KeyZ") return run(event.shiftKey ? actions.redo : actions.undo);

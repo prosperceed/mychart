@@ -4,6 +4,9 @@ import { useEffect } from "react";
 import { useTheme } from "@/lib/theme-provider";
 import { useChartServices } from "../components/providers/chart-services";
 import { useChartStore } from "../store/chart-store";
+import { styleForTool } from "../data/tool-styles";
+import { useAlertStore } from "../store/alert-store";
+import { useAppearanceStore } from "../store/appearance-store";
 import { useDrawingStore } from "../store/drawing-store";
 import type { ChartEngine } from "../types/engine";
 
@@ -20,10 +23,24 @@ export function useEngineSync(engine: ChartEngine | null) {
   const magnet = useDrawingStore((state) => state.magnet);
   const visible = useDrawingStore((state) => state.visible);
   const locked = useDrawingStore((state) => state.locked);
+  const appearance = useAppearanceStore((state) => state.appearance);
+  const alerts = useAlertStore((state) => state.alerts);
 
   useEffect(() => {
     engine?.setTheme(theme);
   }, [engine, theme]);
+
+  useEffect(() => {
+    engine?.setAppearance(appearance);
+  }, [engine, appearance]);
+
+  useEffect(() => {
+    engine?.setAlerts(
+      alerts
+        .filter((alert) => alert.active && alert.source === instrument.source && alert.symbol === instrument.symbol)
+        .map((alert) => ({ id: alert.id, price: alert.price, label: alert.message || "Alert" })),
+    );
+  }, [engine, alerts, instrument]);
 
   useEffect(() => {
     engine?.setChartType(chartType);
@@ -59,7 +76,7 @@ export function useEngineSync(engine: ChartEngine | null) {
 
   useEffect(() => {
     if (!engine) return;
-    if (activeTool) engine.startDrawing(activeTool, useDrawingStore.getState().style);
+    if (activeTool) engine.startDrawing(activeTool, styleForTool(activeTool, useDrawingStore.getState().style));
     else engine.cancelDrawing();
   }, [engine, activeTool]);
 }

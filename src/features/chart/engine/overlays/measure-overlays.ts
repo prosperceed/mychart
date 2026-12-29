@@ -1,6 +1,6 @@
 import type { Chart, Coordinate, OverlayFigure, OverlayTemplate, Point } from "klinecharts";
 import { CHART_COLORS } from "../klinechart-theme";
-import { boxFigure, formatDuration, formatPercent, formatPrice, labelFigure } from "./shared";
+import { boxFigure, fillOpacityOf, formatDuration, formatPercent, formatPrice, labelFigure } from "./shared";
 
 function arrowLine(from: Coordinate, to: Coordinate, color: string): OverlayFigure[] {
   const angle = Math.atan2(to.y - from.y, to.x - from.x);
@@ -38,7 +38,7 @@ export const priceRangeOverlay: OverlayTemplate = {
     const midX = (p0.x + p1.x) / 2;
     const labelY = m.endValue >= m.startValue ? Math.min(p0.y, p1.y) - 14 : Math.max(p0.y, p1.y) + 14;
     return [
-      boxFigure(p0.x, p0.y, p1.x, p1.y, m.color),
+      boxFigure(p0.x, p0.y, p1.x, p1.y, m.color, fillOpacityOf(overlay)),
       ...arrowLine({ x: midX, y: p0.y }, { x: midX, y: p1.y }, m.color),
       labelFigure(midX, labelY, priceSummary(chart, m.startValue, m.endValue), m.color),
     ];
@@ -61,7 +61,7 @@ export const datePriceRangeOverlay: OverlayTemplate = {
     const duration = formatDuration((m.b.timestamp ?? 0) - (m.a.timestamp ?? 0));
     const labelY = m.endValue >= m.startValue ? Math.min(p0.y, p1.y) - 14 : Math.max(p0.y, p1.y) + 14;
     return [
-      boxFigure(p0.x, p0.y, p1.x, p1.y, m.color),
+      boxFigure(p0.x, p0.y, p1.x, p1.y, m.color, fillOpacityOf(overlay)),
       ...arrowLine({ x: midX, y: p0.y }, { x: midX, y: p1.y }, m.color),
       ...arrowLine({ x: p0.x, y: midY }, { x: p1.x, y: midY }, m.color),
       labelFigure(

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BellIcon,
   ChatBubbleLeftRightIcon,
   ClipboardDocumentListIcon,
   PresentationChartBarIcon,
@@ -9,11 +10,13 @@ import {
 import type { ComponentType, SVGProps } from "react";
 import { useWorkspaceStore, type SidePanel as Panel } from "../../store/workspace-store";
 import { ToolbarButton } from "../toolbar-button";
+import { AlertsPanel } from "./alerts-panel";
 import { UpcomingPanel } from "./upcoming-panel";
 import { WatchlistPanel } from "./watchlist-panel";
 
 const ITEMS: Array<{ id: Panel; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }> = [
   { id: "watchlist", label: "Watchlist", icon: QueueListIcon },
+  { id: "alerts", label: "Alerts", icon: BellIcon },
   { id: "trades", label: "Trades", icon: ClipboardDocumentListIcon },
   { id: "performance", label: "Performance", icon: PresentationChartBarIcon },
   { id: "assistant", label: "Assistant", icon: ChatBubbleLeftRightIcon },
@@ -30,7 +33,7 @@ export function SidePanel() {
           aria-label={ITEMS.find((item) => item.id === panel)?.label}
           className="hidden w-72 shrink-0 flex-col border-l border-border bg-surface md:flex"
         >
-          {panel === "watchlist" ? <WatchlistPanel /> : <UpcomingPanel panel={panel} />}
+          {panel === "watchlist" ? <WatchlistPanel /> : panel === "alerts" ? <AlertsPanel /> : <UpcomingPanel panel={panel} />}
         </aside>
       ) : null}
       <nav

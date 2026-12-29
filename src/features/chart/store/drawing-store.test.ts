@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Drawing } from "../types/engine";
+import { DEFAULT_DRAWING_STYLE, type Drawing } from "../types/engine";
 import { useDrawingStore } from "./drawing-store";
 
 const drawing = (id: string): Drawing => ({
@@ -9,7 +9,7 @@ const drawing = (id: string): Drawing => ({
     { time: 1, price: 10 },
     { time: 2, price: 12 },
   ],
-  style: { color: "#63b56c", lineWidth: 2, dashed: false },
+  style: DEFAULT_DRAWING_STYLE,
 });
 
 describe("drawing history", () => {
@@ -41,6 +41,16 @@ describe("drawing history", () => {
     useDrawingStore.getState().undo();
     useDrawingStore.getState().commit([drawing("c")]);
     expect(useDrawingStore.getState().future).toEqual([]);
+  });
+
+  it("folds a burst of settings edits into one undo step", () => {
+    const store = useDrawingStore.getState();
+    store.commit([drawing("a")]);
+    useDrawingStore.getState().markEdit();
+    useDrawingStore.getState().commit([{ ...drawing("a"), style: { ...DEFAULT_DRAWING_STYLE, text: "H" } }]);
+    useDrawingStore.getState().commit([{ ...drawing("a"), style: { ...DEFAULT_DRAWING_STYLE, text: "Hi" } }]);
+    expect(useDrawingStore.getState().past).toHaveLength(2);
+    expect(useDrawingStore.getState().undo()).toEqual([drawing("a")]);
   });
 
   it("starts a fresh history when drawings are loaded for another symbol", () => {

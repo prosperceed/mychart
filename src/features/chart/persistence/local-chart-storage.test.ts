@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { INSTRUMENTS } from "../data/instruments";
 import { DEFAULT_SETTINGS } from "../store/chart-store";
-import type { Drawing } from "../types/engine";
+import { DEFAULT_APPEARANCE } from "../types/appearance";
+import { DEFAULT_DRAWING_STYLE, type Drawing } from "../types/engine";
 import { createLocalChartStorage } from "./local-chart-storage";
 
 const memory = new Map<string, string>();
@@ -20,7 +21,7 @@ const line: Drawing = {
   id: "d1",
   tool: "horizontal_line",
   points: [{ time: 1_700_000_000_000, price: 42_000 }],
-  style: { color: "#5b8def", lineWidth: 1, dashed: true },
+  style: { ...DEFAULT_DRAWING_STYLE, color: "#5b8def", lineWidth: 1, lineStyle: "dashed" },
 };
 
 describe("local chart storage", () => {
@@ -30,6 +31,16 @@ describe("local chart storage", () => {
     await alice.saveDrawings(INSTRUMENTS[0], [line]);
     expect(await alice.loadDrawings(INSTRUMENTS[0])).toEqual([line]);
     expect(await bob.loadDrawings(INSTRUMENTS[0])).toEqual([]);
+  });
+
+  it("upgrades drawings saved before line styles and text existed", async () => {
+    memory.set(
+      "mychart:alice:drawings:gateio:BTC/USDT",
+      JSON.stringify([{ ...line, style: { color: "#5b8def", lineWidth: 1, dashed: true } }]),
+    );
+    const [loaded] = await createLocalChartStorage("alice").loadDrawings(INSTRUMENTS[0]);
+    expect(loaded.style.lineStyle).toBe("dashed");
+    expect(loaded.style.textAlign).toBe(DEFAULT_DRAWING_STYLE.textAlign);
   });
 
   it("keeps drawings per symbol", async () => {
@@ -45,9 +56,18 @@ describe("local chart storage", () => {
 
   it("round-trips the session", async () => {
     const storage = createLocalChartStorage("alice");
-    const session = { settings: DEFAULT_SETTINGS, watchlist: INSTRUMENTS.slice(0, 3) };
+    const session = { settings: DEFAULT_SETTINGS, watchlist: INSTRUMENTS.slice(0, 3), appearance: DEFAULT_APPEARANCE };
     await storage.saveSession(session);
     expect(await storage.loadSession()).toEqual(session);
+  });
+
+  it("restores default appearance for sessions saved before chart settings existed", async () => {
+    memory.set(
+      "mychart:alice:session",
+      JSON.stringify({ settings: DEFAULT_SETTINGS, watchlist: [] }),
+    );
+    const session = await createLocalChartStorage("alice").loadSession();
+    expect(session?.appearance).toEqual(DEFAULT_APPEARANCE);
   });
 
   it("replaces a layout saved again under the same name", async () => {

@@ -1,7 +1,7 @@
 import type { SidePanel } from "../../store/workspace-store";
 import { PanelHeader } from "./panel-header";
 
-const CONTENT: Record<Exclude<SidePanel, "watchlist">, { title: string; body: string; points: string[] }> = {
+const CONTENT: Record<Exclude<SidePanel, "watchlist" | "alerts">, { title: string; body: string; points: string[] }> = {
   trades: {
     title: "Trades",
     body: "Log trades by hand or import a CSV, then see every entry and exit marked on this chart.",
@@ -19,7 +19,7 @@ const CONTENT: Record<Exclude<SidePanel, "watchlist">, { title: string; body: st
   },
 };
 
-export function UpcomingPanel({ panel }: { panel: Exclude<SidePanel, "watchlist"> }) {
+export function UpcomingPanel({ panel }: { panel: Exclude<SidePanel, "watchlist" | "alerts"> }) {
   const content = CONTENT[panel];
   return (
     <>

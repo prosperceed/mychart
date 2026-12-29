@@ -53,7 +53,9 @@ export async function requestCandles(request: CandleRequest): Promise<Candle[]> 
   return body.candles;
 }
 
-export async function requestQuotes(instruments: Instrument[]): Promise<Quote[]> {
+export async function requestQuotes(
+  instruments: Array<Pick<Instrument, "source" | "symbol">>,
+): Promise<Quote[]> {
   if (instruments.length === 0) {
     return [];
   }

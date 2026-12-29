@@ -2,6 +2,9 @@
 
 import { Dialog } from "@/components/ui/dialog";
 import { useWorkspaceStore } from "../../store/workspace-store";
+import { AlertDialog } from "./alert-dialog";
+import { ChartSettingsDialog } from "./chart-settings/chart-settings-dialog";
+import { DrawingSettingsDialog } from "./drawing-settings/drawing-settings-dialog";
 import { IndicatorsDialog } from "./indicators-dialog";
 import { LayoutsDialog } from "./layouts-dialog";
 import { ShortcutsDialog } from "./shortcuts-dialog";
@@ -17,6 +20,9 @@ export function DialogHost() {
       {dialog === "indicators" ? <IndicatorsDialog /> : null}
       {dialog === "shortcuts" ? <ShortcutsDialog /> : null}
       {dialog === "layouts" ? <LayoutsDialog /> : null}
+      {dialog === "chart-settings" ? <ChartSettingsDialog /> : null}
+      {dialog === "drawing-settings" ? <DrawingSettingsDialog /> : null}
+      {dialog === "alert" ? <AlertDialog /> : null}
     </Dialog>
   );
 }

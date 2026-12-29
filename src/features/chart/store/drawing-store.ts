@@ -1,7 +1,14 @@
 import { create } from "zustand";
-import type { Drawing, DrawingStyle, DrawingTool, MagnetMode } from "../types/engine";
+import {
+  DEFAULT_DRAWING_STYLE,
+  type Drawing,
+  type DrawingStyle,
+  type DrawingTool,
+  type MagnetMode,
+} from "../types/engine";
 
 const HISTORY_LIMIT = 100;
+const EDIT_BURST_MS = 800;
 
 export const DRAWING_COLORS = [
   "#63b56c",
@@ -26,6 +33,9 @@ interface DrawingState {
   past: Drawing[][];
   future: Drawing[][];
   revision: number;
+  burstUntil: number;
+  burstOpen: boolean;
+  markEdit: () => void;
   setActiveTool: (tool: DrawingTool | null) => void;
   setStyle: (patch: Partial<DrawingStyle>) => void;
   setMagnet: (magnet: MagnetMode) => void;
@@ -43,7 +53,7 @@ const same = (a: Drawing[], b: Drawing[]) => JSON.stringify(a) === JSON.stringif
 
 export const useDrawingStore = create<DrawingState>((set, get) => ({
   activeTool: null,
-  style: { color: DRAWING_COLORS[0], lineWidth: 2, dashed: false },
+  style: DEFAULT_DRAWING_STYLE,
   magnet: "off",
   visible: true,
   locked: false,
@@ -53,6 +63,9 @@ export const useDrawingStore = create<DrawingState>((set, get) => ({
   past: [],
   future: [],
   revision: 0,
+  burstUntil: 0,
+  burstOpen: false,
+  markEdit: () => set({ burstUntil: Date.now() + EDIT_BURST_MS }),
   setActiveTool: (activeTool) => set({ activeTool }),
   setStyle: (patch) => set((state) => ({ style: { ...state.style, ...patch } })),
   setMagnet: (magnet) => set({ magnet }),
@@ -60,15 +73,21 @@ export const useDrawingStore = create<DrawingState>((set, get) => ({
   toggleLocked: () => set((state) => ({ locked: !state.locked, selected: null })),
   toggleKeepDrawing: () => set((state) => ({ keepDrawing: !state.keepDrawing })),
   setSelected: (selected) => set({ selected }),
-  reset: (present) => set({ present, past: [], future: [], selected: null }),
+  reset: (present) => set({ present, past: [], future: [], selected: null, burstUntil: 0, burstOpen: false }),
   commit: (drawings) => {
-    const { present, past } = get();
+    const { present, past, burstUntil, burstOpen, revision } = get();
     if (same(present, drawings)) return;
+    const inBurst = Date.now() < burstUntil;
+    if (inBurst && burstOpen) {
+      set({ present: drawings, future: [], revision: revision + 1 });
+      return;
+    }
     set({
       present: drawings,
       past: [...past, present].slice(-HISTORY_LIMIT),
       future: [],
-      revision: get().revision + 1,
+      revision: revision + 1,
+      burstOpen: inBurst,
     });
   },
   undo: () => {

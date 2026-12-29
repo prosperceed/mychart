@@ -1,6 +1,8 @@
 import type { Chart, OverlayFigure, OverlayTemplate, YAxis } from "klinecharts";
 import { alpha } from "../klinechart-theme";
+import type { DrawingStyle } from "../../types/engine";
 import { formatPrice } from "./shared";
+import { readStyle } from "./style";
 
 const LEVEL_COLORS: Record<number, string> = {
   0: "#787b86",
@@ -17,15 +19,23 @@ const LEVEL_COLORS: Record<number, string> = {
 const RETRACEMENT_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618];
 const EXTENSION_LEVELS = [0, 0.382, 0.618, 1, 1.618, 2.618];
 
+interface LevelFrame {
+  chart: Chart;
+  yAxis: YAxis;
+  width: number;
+  style: DrawingStyle;
+}
+
 function levelFigures(
-  chart: Chart,
-  yAxis: YAxis,
+  { chart, yAxis, width, style }: LevelFrame,
   levels: number[],
   priceAt: (level: number) => number,
   x1: number,
   x2: number,
 ): OverlayFigure[] {
-  const [left, right] = x1 <= x2 ? [x1, x2] : [x2, x1];
+  const left = style.extendLeft ? 0 : Math.min(x1, x2);
+  const right = style.extendRight ? width : Math.max(x1, x2);
+  const opacity = style.fill ? style.fillOpacity : 0;
   const rows = levels.map((level) => {
     const price = priceAt(level);
     return { level, price, y: yAxis.convertToPixel(price), color: LEVEL_COLORS[level] ?? "#787b86" };
@@ -41,7 +51,7 @@ function levelFigures(
         { x: left, y: row.y },
       ],
     },
-    styles: { style: "fill", color: alpha(row.color, 0.08) },
+    styles: { style: "fill", color: alpha(row.color, opacity) },
   }));
   const lines: OverlayFigure[] = rows.map((row) => ({
     type: "line",
@@ -63,7 +73,7 @@ export const fibRetracementOverlay: OverlayTemplate = {
   needDefaultPointFigure: true,
   needDefaultXAxisFigure: true,
   needDefaultYAxisFigure: true,
-  createPointFigures: ({ chart, coordinates, overlay, yAxis }) => {
+  createPointFigures: ({ chart, coordinates, overlay, yAxis, bounding }) => {
     const startValue = overlay.points[0]?.value;
     const endValue = overlay.points[1]?.value;
     if (coordinates.length < 2 || !yAxis || startValue === undefined || endValue === undefined) {
@@ -77,7 +87,7 @@ export const fibRetracementOverlay: OverlayTemplate = {
     };
     return [
       trend,
-      ...levelFigures(chart, yAxis, RETRACEMENT_LEVELS, (level) => endValue + range * level, coordinates[0].x, coordinates[1].x),
+      ...levelFigures({ chart, yAxis, width: bounding.width, style: readStyle(overlay) }, RETRACEMENT_LEVELS, (level) => endValue + range * level, coordinates[0].x, coordinates[1].x),
     ];
   },
 };
@@ -88,7 +98,7 @@ export const fibExtensionOverlay: OverlayTemplate = {
   needDefaultPointFigure: true,
   needDefaultXAxisFigure: true,
   needDefaultYAxisFigure: true,
-  createPointFigures: ({ chart, coordinates, overlay, yAxis }) => {
+  createPointFigures: ({ chart, coordinates, overlay, yAxis, bounding }) => {
     const trend: OverlayFigure = {
       type: "line",
       attrs: { coordinates },
@@ -102,7 +112,7 @@ export const fibExtensionOverlay: OverlayTemplate = {
     const width = Math.max(60, Math.abs(coordinates[1].x - coordinates[0].x));
     return [
       trend,
-      ...levelFigures(chart, yAxis, EXTENSION_LEVELS, (level) => c + move * level, coordinates[2].x, coordinates[2].x + width),
+      ...levelFigures({ chart, yAxis, width: bounding.width, style: readStyle(overlay) }, EXTENSION_LEVELS, (level) => c + move * level, coordinates[2].x, coordinates[2].x + width),
     ];
   },
 };

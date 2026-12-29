@@ -1,17 +1,10 @@
 import type { Chart, Overlay, OverlayFigure } from "klinecharts";
-import { alpha, CHART_COLORS } from "../klinechart-theme";
+import { alpha } from "../klinechart-theme";
+import { readStyle } from "./style";
 
-export function overlayText(overlay: Overlay<unknown>): string | undefined {
-  const data = overlay.extendData;
-  if (typeof data === "object" && data !== null && "text" in data && typeof data.text === "string") {
-    return data.text;
-  }
-  return undefined;
-}
-
-export function overlayColor(overlay: Overlay<unknown>): string {
-  const color = overlay.styles?.line?.color;
-  return typeof color === "string" ? color : CHART_COLORS.accent;
+export function fillOpacityOf(overlay: Overlay<unknown>): number {
+  const style = readStyle(overlay);
+  return style.fill ? style.fillOpacity : 0;
 }
 
 export function formatPrice(chart: Chart, value: number): string {
@@ -59,7 +52,7 @@ export function boxFigure(
   x2: number,
   y2: number,
   color: string,
-  fillOpacity = 0.12,
+  fillOpacity: number,
 ): OverlayFigure {
   return {
     type: "polygon",

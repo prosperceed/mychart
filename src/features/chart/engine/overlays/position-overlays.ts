@@ -1,6 +1,6 @@
 import type { Chart, Coordinate, Overlay, OverlayTemplate, Point } from "klinecharts";
 import { CHART_COLORS } from "../klinechart-theme";
-import { boxFigure, formatPercent, formatPrice, labelFigure } from "./shared";
+import { boxFigure, fillOpacityOf, formatPercent, formatPrice, labelFigure } from "./shared";
 
 const DEFAULT_WIDTH_PX = 140;
 const DEFAULT_RISK_PX = 40;
@@ -26,8 +26,8 @@ function createPositionOverlay(name: string, side: "long" | "short"): OverlayTem
       const pct = (value: number) => formatPercent(((value - entry) / entry) * 100 * (side === "long" ? 1 : -1));
       const midX = (pEntry.x + right) / 2;
       return [
-        boxFigure(pEntry.x, pEntry.y, right, pTarget.y, CHART_COLORS.up, 0.18),
-        boxFigure(pEntry.x, pEntry.y, right, pStop.y, CHART_COLORS.down, 0.18),
+        boxFigure(pEntry.x, pEntry.y, right, pTarget.y, CHART_COLORS.up, fillOpacityOf(overlay)),
+        boxFigure(pEntry.x, pEntry.y, right, pStop.y, CHART_COLORS.down, fillOpacityOf(overlay)),
         {
           type: "line",
           attrs: { coordinates: [{ x: pEntry.x, y: pEntry.y }, { x: right, y: pEntry.y }] },

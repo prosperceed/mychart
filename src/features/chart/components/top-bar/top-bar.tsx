@@ -4,6 +4,8 @@ import {
   ArrowsPointingOutIcon,
   ArrowUturnLeftIcon,
   ArrowUturnRightIcon,
+  BellIcon,
+  Cog6ToothIcon,
   VariableIcon,
   CameraIcon,
   RectangleStackIcon,
@@ -23,6 +25,7 @@ const Divider = () => <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hi
 
 export function TopBar({ actions, displayName }: { actions: ChartActions; displayName: string }) {
   const openDialog = useWorkspaceStore((state) => state.openDialog);
+  const openAlertDialog = useWorkspaceStore((state) => state.openAlertDialog);
   const canUndo = useDrawingStore((state) => state.past.length > 0);
   const canRedo = useDrawingStore((state) => state.future.length > 0);
 
@@ -45,6 +48,10 @@ export function TopBar({ actions, displayName }: { actions: ChartActions; displa
         <VariableIcon className={ICON} aria-hidden="true" />
         <span className="hidden text-[0.8125rem] lg:inline">Indicators</span>
       </ToolbarButton>
+      <ToolbarButton label="Create alert" hint="Alt A" onClick={() => openAlertDialog({})} className="px-2">
+        <BellIcon className={ICON} aria-hidden="true" />
+        <span className="hidden text-[0.8125rem] xl:inline">Alert</span>
+      </ToolbarButton>
       <Divider />
       <ToolbarButton label="Undo" hint="Ctrl Z" disabled={!canUndo} onClick={actions.undo}>
         <ArrowUturnLeftIcon className={ICON} aria-hidden="true" />
@@ -57,6 +64,9 @@ export function TopBar({ actions, displayName }: { actions: ChartActions; displa
         <ToolbarButton label="Layouts" hint="Ctrl S" onClick={() => openDialog("layouts")} className="px-2">
           <RectangleStackIcon className={ICON} aria-hidden="true" />
           <span className="hidden text-[0.8125rem] lg:inline">Layouts</span>
+        </ToolbarButton>
+        <ToolbarButton label="Chart settings" onClick={() => openDialog("chart-settings")}>
+          <Cog6ToothIcon className={ICON} aria-hidden="true" />
         </ToolbarButton>
         <ToolbarButton label="Download snapshot" hint="Alt S" onClick={actions.screenshot}>
           <CameraIcon className={ICON} aria-hidden="true" />

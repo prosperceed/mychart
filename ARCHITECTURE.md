@@ -81,3 +81,7 @@ src/features/chart/
 **Engine boundary.** Features talk only to `ChartEngine`. `KLineChartEngine` implements it and is loaded with a dynamic import, so no chart code reaches the landing page or the server. Indicators are computed by Mychart's own tested functions and registered as KLineChart indicators. Heikin Ashi is a tested data transform.
 
 **Persistence.** The session (symbol, timeframe, chart type, scale, timezone, indicators, watchlist), named layouts, and drawings per symbol are saved through `ChartStorage`. Today that is per-user browser storage. The database tables and enums are ready for a server implementation once Neon Auth and the database are live.
+
+**Chart settings and alerts.** `ChartAppearance` (candles, status line, scales, canvas, alerts) lives in its own Zustand store, is saved with the session, and is turned into KLineChart styles by `engine/klinechart-styles.ts`. The canvas background and watermark are a CSS layer behind the transparent chart canvas. Price alerts are stored through `ChartStorage`, drawn as draggable alert lines, and checked by `useAlertMonitor` against live prices (crypto) and 30-second quotes (other markets) using the tested `alerts/alert-crossing.ts`. They run only while the workspace is open.
+
+**Drawing styles.** Each drawing carries a full `DrawingStyle` (line style, extend, fill with opacity or gradient, text with font and alignment). Overlays render it through `engine/overlays/style.ts` and the pure, tested `geometry.ts`. Older saved drawings are upgraded by the Zod schema.

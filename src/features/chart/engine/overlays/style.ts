@@ -1,0 +1,89 @@
+import type { Coordinate, DeepPartial, Overlay, OverlayFigure, OverlayStyle } from "klinecharts";
+import { DEFAULT_DRAWING_STYLE, type DrawingStyle, type DrawingTool } from "../../types/engine";
+import { alpha } from "../klinechart-theme";
+import { boxTextAnchor, lineTextAnchor, type Pt } from "./geometry";
+
+let cachedFont: string | null = null;
+
+export function fontFamily(): string {
+  cachedFont ??= getComputedStyle(document.documentElement).getPropertyValue("--font-plus-jakarta-sans").trim() || "sans-serif";
+  return cachedFont;
+}
+
+export interface DrawingExtend {
+  tool: DrawingTool;
+  style: DrawingStyle;
+}
+
+export function readExtend(overlay: Overlay<unknown>): Partial<DrawingExtend> {
+  const data = overlay.extendData;
+  return typeof data === "object" && data !== null ? (data as Partial<DrawingExtend>) : {};
+}
+
+export function readStyle(overlay: Overlay<unknown>): DrawingStyle {
+  return { ...DEFAULT_DRAWING_STYLE, ...readExtend(overlay).style };
+}
+
+export function cssFont(style: DrawingStyle): string {
+  return `${style.italic ? "italic " : ""}${style.bold ? 700 : 500} ${style.fontSize}px ${fontFamily()}`;
+}
+
+export function lineDash(style: DrawingStyle): { style: "solid" | "dashed"; dashedValue: number[] } {
+  if (style.lineStyle === "dotted") return { style: "dashed", dashedValue: [1.5, 3] };
+  return { style: style.lineStyle, dashedValue: [6, 4] };
+}
+
+export function overlayStyles(style: DrawingStyle): DeepPartial<OverlayStyle> {
+  return {
+    line: { color: style.color, size: style.lineWidth, ...lineDash(style) },
+    point: {
+      color: "#ffffff",
+      borderColor: style.color,
+      borderSize: 2,
+      activeColor: "#ffffff",
+      activeBorderColor: style.color,
+      activeBorderSize: 2,
+      radius: 4,
+      activeRadius: 5,
+    },
+  };
+}
+
+export function fillFigure(coordinates: Coordinate[], style: DrawingStyle): OverlayFigure | null {
+  if (!style.fill || style.fillOpacity === 0) return null;
+  if (style.gradient) {
+    return {
+      type: "mcGradientPolygon",
+      attrs: { coordinates },
+      styles: { from: alpha(style.fillColor, style.fillOpacity), to: alpha(style.gradientColor, style.fillOpacity) },
+    };
+  }
+  return {
+    type: "polygon",
+    attrs: { coordinates },
+    styles: { style: "fill", color: alpha(style.fillColor, style.fillOpacity) },
+  };
+}
+
+function textFigure(anchor: ReturnType<typeof lineTextAnchor>, style: DrawingStyle): OverlayFigure {
+  return {
+    type: "mcRotatedText",
+    ignoreEvent: true,
+    attrs: { ...anchor, text: style.text },
+    styles: { color: style.textColor, size: style.fontSize, font: cssFont(style) },
+  };
+}
+
+export function lineText(a: Pt, b: Pt, style: DrawingStyle): OverlayFigure[] {
+  if (!style.text) return [];
+  return [textFigure(lineTextAnchor(a, b, style.textAlign, style.textVerticalAlign), style)];
+}
+
+export function boxText(a: Pt, b: Pt, style: DrawingStyle): OverlayFigure[] {
+  if (!style.text) return [];
+  return [textFigure(boxTextAnchor(a, b, style.textAlign, style.textVerticalAlign), style)];
+}
+
+export function compact(figures: Array<OverlayFigure | null>): OverlayFigure[] {
+  return figures.filter((figure): figure is OverlayFigure => figure !== null);
+}

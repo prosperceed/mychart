@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { CHART_TYPES, DRAWING_TOOLS } from "../types/engine";
+import { CHART_TYPES, DEFAULT_DRAWING_STYLE, DRAWING_TOOLS } from "../types/engine";
 import { INDICATOR_TYPES } from "../types/indicator";
+import { DEFAULT_APPEARANCE } from "../types/appearance";
 import { TIMEFRAMES } from "../types/market";
 import { instrumentSchema } from "./market-query.schema";
 
@@ -20,10 +21,98 @@ export const chartSettingsSchema = z.object({
   indicators: z.array(indicatorInstanceSchema).max(20),
 });
 
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const partColors = z.object({ visible: z.boolean(), up: hexColor, down: hexColor });
+
+export const appearanceSchema = z.object({
+  symbol: z.object({
+    body: partColors,
+    border: partColors,
+    wick: partColors,
+    compareToPreviousClose: z.boolean(),
+    lineColor: hexColor,
+  }),
+  statusLine: z.object({
+    title: z.boolean(),
+    ohlc: z.boolean(),
+    change: z.boolean(),
+    volume: z.boolean(),
+    indicatorLegends: z.boolean(),
+    indicatorArguments: z.boolean(),
+  }),
+  scales: z.object({
+    lastPriceLine: z.boolean(),
+    lastPriceLabel: z.boolean(),
+    highLowMarks: z.boolean(),
+    position: z.enum(["left", "right"]),
+  }),
+  canvas: z.object({
+    background: z.enum(["theme", "solid", "gradient"]),
+    backgroundColor: hexColor,
+    backgroundColor2: hexColor,
+    verticalGrid: z.boolean(),
+    horizontalGrid: z.boolean(),
+    gridColor: hexColor.nullable(),
+    crosshairColor: hexColor.nullable(),
+    crosshairDashed: z.boolean(),
+    textColor: hexColor.nullable(),
+    watermark: z.boolean(),
+  }),
+  alerts: z.object({ lineColor: hexColor, sound: z.boolean(), browserNotification: z.boolean() }),
+});
+
 export const sessionSchema = z.object({
   settings: chartSettingsSchema,
   watchlist: z.array(instrumentSchema).max(200),
+  appearance: appearanceSchema.catch(DEFAULT_APPEARANCE),
 });
+
+export const alertsSchema = z
+  .array(
+    z.object({
+      id: z.string().min(1).max(64),
+      source: z.enum(["gateio", "twelvedata"]),
+      symbol: z.string().min(1).max(32),
+      price: z.number().finite().positive(),
+      condition: z.enum(["crossing", "crossing_up", "crossing_down"]),
+      message: z.string().max(200),
+      active: z.boolean(),
+      createdAt: z.number(),
+      triggeredAt: z.number().nullable(),
+    }),
+  )
+  .max(200);
+
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const d = DEFAULT_DRAWING_STYLE;
+
+export const drawingStyleSchema = z.preprocess(
+  (value) => {
+    if (typeof value !== "object" || value === null || !("dashed" in value) || "lineStyle" in value) {
+      return value;
+    }
+    return { ...value, lineStyle: value.dashed === true ? "dashed" : "solid" };
+  },
+  z.object({
+    color: hex,
+    lineWidth: z.number().min(1).max(8),
+    lineStyle: z.enum(["solid", "dashed", "dotted"]).default(d.lineStyle),
+    extendLeft: z.boolean().default(d.extendLeft),
+    extendRight: z.boolean().default(d.extendRight),
+    fill: z.boolean().default(d.fill),
+    fillColor: hex.default(d.fillColor),
+    fillOpacity: z.number().min(0).max(1).default(d.fillOpacity),
+    gradient: z.boolean().default(d.gradient),
+    gradientColor: hex.default(d.gradientColor),
+    text: z.string().max(500).default(d.text),
+    textColor: hex.default(d.textColor),
+    fontSize: z.number().min(8).max(48).default(d.fontSize),
+    bold: z.boolean().default(d.bold),
+    italic: z.boolean().default(d.italic),
+    textAlign: z.enum(["left", "center", "right"]).default(d.textAlign),
+    textVerticalAlign: z.enum(["top", "middle", "bottom"]).default(d.textVerticalAlign),
+  }),
+);
 
 export const drawingSchema = z.object({
   id: z.string().min(1).max(64),
@@ -31,12 +120,7 @@ export const drawingSchema = z.object({
   points: z
     .array(z.object({ time: z.number().finite(), price: z.number().finite() }))
     .max(2000),
-  style: z.object({
-    color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    lineWidth: z.number().min(1).max(8),
-    dashed: z.boolean(),
-    text: z.string().max(500).optional(),
-  }),
+  style: drawingStyleSchema,
 });
 
 export const drawingsSchema = z.array(drawingSchema).max(500);
