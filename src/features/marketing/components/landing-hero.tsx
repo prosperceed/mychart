@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { HeroBackdrop } from "./hero-backdrop";
+import { HeroStage } from "./hero-stage";
+import { Reveal } from "./motion/reveal";
+
+export function LandingHero() {
+  return (
+    <section className="relative w-full overflow-hidden">
+      <HeroBackdrop />
+
+      <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-6 pt-8 pb-20 sm:gap-14 md:px-10 lg:grid-cols-12 lg:gap-8 lg:px-14 lg:pt-12 lg:pb-28">
+        <div className="relative z-10 lg:col-span-6">
+          <Reveal immediate delay={0} y={18}>
+            <h1 className="max-w-[14ch] text-[clamp(2.5rem,5.4vw,4.75rem)] font-bold leading-[0.98] tracking-[-0.04em] text-fg">
+              A Calm Workspace for Active{" "}
+              <span className="text-accent">Traders</span>
+            </h1>
+          </Reveal>
+
+          <Reveal immediate delay={0.1} y={14}>
+            <div className="mt-7 h-0.5 w-7 bg-fg" aria-hidden="true" />
+            <p className="mt-5 max-w-[40ch] text-[1rem] leading-[1.6] text-fg-muted sm:text-[1.0625rem]">
+              Read the chart, record what you actually did, and review the
+              habits behind your results in one quiet workspace.
+            </p>
+          </Reveal>
+
+          <Reveal immediate delay={0.2} y={14}>
+            <div className="mt-9">
+              <Link
+                href="/sign-up"
+                className="inline-flex h-11 items-center justify-center rounded-full bg-fg px-7 text-[0.875rem] font-medium text-bg transition-opacity hover:opacity-88 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Get started
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+
+        <div className="lg:col-span-6">
+          <HeroStage />
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f5f5f1;
+  --surface: #ffffff;
+  --surface-glass: rgba(255, 255, 255, 0.8);
+  --surface-subtle: #ebebe4;
+  --border: rgba(17, 19, 18, 0.1);
+  --border-strong: rgba(17, 19, 18, 0.18);
+  --fg: #111312;
+  --fg-muted: #4c524e;
+  --fg-subtle: #6e7470;
+  --accent: #4e9a57;
+  --accent-soft: #85ba84;
+  --accent-tint: rgba(78, 154, 87, 0.12);
+  --accent-fg: #ffffff;
+  --danger: #b5453b;
+  --danger-tint: rgba(181, 69, 59, 0.12);
+  --ring-line: rgba(17, 19, 18, 0.085);
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 9999px;
+
+  --space-section-y: 5rem;
+  --space-section-y-lg: 7rem;
+  --space-gutter: 1.5rem;
+
+  --motion-fast: 140ms;
+  --motion-base: 220ms;
+  --motion-slow: 360ms;
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  --bg: #0b0e0c;
+  --surface: #121714;
+  --surface-glass: rgba(18, 23, 20, 0.82);
+  --surface-subtle: #1a211d;
+  --border: rgba(238, 242, 239, 0.1);
+  --border-strong: rgba(238, 242, 239, 0.2);
+  --fg: #f2f4f2;
+  --fg-muted: #a6ada8;
+  --fg-subtle: #78807a;
+  --accent: #63b56c;
+  --accent-soft: #2e5d33;
+  --accent-tint: rgba(99, 181, 108, 0.14);
+  --accent-fg: #0b0e0c;
+  --danger: #e07268;
+  --danger-tint: rgba(224, 114, 104, 0.14);
+  --ring-line: rgba(238, 242, 239, 0.085);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-glass: var(--surface-glass);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-tint: var(--accent-tint);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-ring-line: var(--ring-line);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-pill: var(--radius-pill);
+  --font-sans: var(--font-plus-jakarta-sans), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--fg);
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  transition:
+    background-color 220ms ease,
+    color 220ms ease;
+}
+
+.glass-panel {
+  background-color: var(--surface-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 20px 44px -28px rgba(17, 19, 18, 0.24),
+    0 1px 0 rgba(255, 255, 255, 0.5) inset;
+}
+
+.dark .glass-panel {
+  box-shadow:
+    0 24px 52px -28px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
