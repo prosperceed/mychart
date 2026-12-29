@@ -46,6 +46,9 @@ export default function OpenGraphImage() {
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div
             style={{
+              display: "flex",
+              flexWrap: "wrap",
+              columnGap: "18px",
               fontSize: "78px",
               fontWeight: 700,
               lineHeight: 0.98,
@@ -53,7 +56,8 @@ export default function OpenGraphImage() {
               maxWidth: "820px",
             }}
           >
-            A Calm Workspace for Active{" "}
+            <span>A Calm Workspace</span>
+            <span>for Active</span>
             <span style={{ color: "#4e9a57" }}>Traders</span>
           </div>
           <div
