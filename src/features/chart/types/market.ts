@@ -33,7 +33,13 @@ export type AssetClass =
   | "etf"
   | "commodities";
 
-export type MarketSourceId = "gateio" | "twelvedata";
+export type MarketSourceId = "gateio" | "twelvedata" | "oanda";
+
+export type ProviderChoice = "auto" | "oanda" | "twelvedata";
+
+export interface ProviderAvailability {
+  oanda: boolean;
+}
 
 export interface Instrument {
   symbol: string;
@@ -73,7 +79,8 @@ export interface MarketDataProvider {
   readonly id: string;
   getCandles(request: CandleRequest): Promise<Candle[]>;
   subscribe(
-    request: Omit<CandleRequest, "endTime" | "limit">,
+    instrument: Instrument,
+    timeframe: Timeframe,
     onCandle: (candle: Candle) => void,
     last?: Candle | null,
   ): Unsubscribe;

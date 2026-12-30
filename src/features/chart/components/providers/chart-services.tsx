@@ -1,28 +1,38 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { createMarketDataProvider } from "../../market/market-provider";
+import { createMarketDataProvider, type ProviderRouting } from "../../market/market-provider";
 import { createLocalChartStorage } from "../../persistence/local-chart-storage";
+import { useAppearanceStore } from "../../store/appearance-store";
 import type { ChartEngine } from "../../types/engine";
-import type { MarketDataProvider } from "../../types/market";
+import type { MarketDataProvider, ProviderAvailability } from "../../types/market";
 import type { ChartStorage } from "../../types/storage";
 
 interface ChartServices {
   engine: ChartEngine | null;
   setEngine: (engine: ChartEngine | null) => void;
   provider: MarketDataProvider;
+  routing: ProviderRouting;
   storage: ChartStorage;
+}
+
+interface ChartServicesProviderProps {
+  userId: string;
+  availability: ProviderAvailability;
+  children: ReactNode;
 }
 
 const ChartServicesContext = createContext<ChartServices | null>(null);
 
-export function ChartServicesProvider({ userId, children }: { userId: string; children: ReactNode }) {
+export function ChartServicesProvider({ userId, availability, children }: ChartServicesProviderProps) {
   const [engine, setEngine] = useState<ChartEngine | null>(null);
-  const provider = useMemo(() => createMarketDataProvider(), []);
+  const choice = useAppearanceStore((state) => state.appearance.data.provider);
+  const routing = useMemo(() => ({ choice, available: availability }), [choice, availability]);
+  const provider = useMemo(() => createMarketDataProvider(routing), [routing]);
   const storage = useMemo(() => createLocalChartStorage(userId), [userId]);
   const value = useMemo(
-    () => ({ engine, setEngine, provider, storage }),
-    [engine, provider, storage],
+    () => ({ engine, setEngine, provider, routing, storage }),
+    [engine, provider, routing, storage],
   );
   return <ChartServicesContext.Provider value={value}>{children}</ChartServicesContext.Provider>;
 }

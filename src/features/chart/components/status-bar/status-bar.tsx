@@ -3,7 +3,11 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import { cn } from "@/lib/utils";
 import { SOURCE_LABELS } from "../../data/instruments";
+import { isMarketOpen } from "../../market/market-hours";
+import { pollIntervalMs } from "../../market/market-provider";
+import { routeSource } from "../../market/provider-routing";
 import { useChartStore } from "../../store/chart-store";
+import { useChartServices } from "../providers/chart-services";
 import { useFeedStore } from "../../store/feed-store";
 import { useWorkspaceStore } from "../../store/workspace-store";
 import type { PriceScaleMode } from "../../types/engine";
@@ -21,16 +25,22 @@ export function StatusBar() {
   const status = useFeedStore((state) => state.status);
   const notice = useWorkspaceStore((state) => state.notice);
   const setNotice = useWorkspaceStore((state) => state.setNotice);
-  const live = instrument.source === "gateio";
+  const timeframe = useChartStore((state) => state.timeframe);
+  const { routing } = useChartServices();
+  const source = routeSource(instrument, routing.choice, routing.available);
+  const live = source === "gateio" || source === "oanda";
+  const open = isMarketOpen({ ...instrument, source });
 
   const feedLabel =
     status.state === "loading"
       ? "Loading"
       : status.state === "error"
         ? "No data"
-        : live
-          ? "Live"
-          : "Updates every 30 s";
+        : !open
+          ? "Market closed"
+          : live
+            ? "Live"
+            : `Updates every ${pollIntervalMs(timeframe) / 60_000} min`;
 
   return (
     <footer className="flex h-8 shrink-0 items-center gap-3 border-t border-border bg-surface px-3 text-[0.6875rem] text-fg-muted">
@@ -39,13 +49,13 @@ export function StatusBar() {
           className={cn(
             "h-1.5 w-1.5 rounded-full",
             status.state === "ready" ? "bg-accent" : status.state === "error" ? "bg-danger" : "bg-fg-subtle",
-            status.state === "ready" && live && "motion-safe:animate-pulse",
+            status.state === "ready" && live && open && "motion-safe:animate-pulse",
           )}
           aria-hidden="true"
         />
         {feedLabel}
       </span>
-      <span className="hidden text-fg-subtle sm:inline">Data: {SOURCE_LABELS[instrument.source]}</span>
+      <span className="hidden text-fg-subtle sm:inline">Data: {SOURCE_LABELS[source]}</span>
       {notice ? (
         <span role="status" className="flex items-center gap-1 rounded-md bg-danger-tint px-2 py-0.5 text-danger">
           {notice}

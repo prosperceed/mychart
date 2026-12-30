@@ -77,4 +77,5 @@ export const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
 export const SOURCE_LABELS: Record<Instrument["source"], string> = {
   gateio: "Gate.io",
   twelvedata: "Twelve Data",
+  oanda: "OANDA",
 };

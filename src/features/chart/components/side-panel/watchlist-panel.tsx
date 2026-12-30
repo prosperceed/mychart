@@ -5,9 +5,17 @@ import { cn } from "@/lib/utils";
 import { CHART_COLORS } from "../../engine/klinechart-theme";
 import { useQuotes } from "../../hooks/use-quotes";
 import { useChartStore } from "../../store/chart-store";
+import { useFeedStore } from "../../store/feed-store";
+import type { Quote } from "../../types/market";
 import { sameInstrument, useWorkspaceStore } from "../../store/workspace-store";
 import { ToolbarButton } from "../toolbar-button";
 import { PanelHeader } from "./panel-header";
+
+function withLivePrice(quote: Quote | undefined, live: number | undefined): Quote | undefined {
+  if (!quote || live === undefined) return quote;
+  const previousClose = quote.last / (1 + quote.changePercent / 100);
+  return { ...quote, last: live, changePercent: ((live - previousClose) / previousClose) * 100 };
+}
 
 export function WatchlistPanel() {
   const watchlist = useWorkspaceStore((state) => state.watchlist);
@@ -16,6 +24,7 @@ export function WatchlistPanel() {
   const instrument = useChartStore((state) => state.instrument);
   const setInstrument = useChartStore((state) => state.setInstrument);
   const quotes = useQuotes(watchlist);
+  const livePrice = useFeedStore((state) => state.last?.close);
 
   return (
     <>
@@ -36,8 +45,8 @@ export function WatchlistPanel() {
       ) : null}
       <ul className="flex-1 overflow-y-auto py-1">
         {watchlist.map((item) => {
-          const quote = quotes.data?.get(item.symbol);
           const active = sameInstrument(item, instrument);
+          const quote = withLivePrice(quotes.data.get(item.symbol), active ? livePrice : undefined);
           const change = quote?.changePercent ?? 0;
           return (
             <li key={`${item.source}:${item.symbol}`} className="group relative">
@@ -81,7 +90,7 @@ export function WatchlistPanel() {
         })}
       </ul>
       <p className="border-t border-border px-4 py-2.5 text-[0.6875rem] leading-relaxed text-fg-subtle">
-        Prices refresh every 30 seconds. A dash means the data source has no quote for that symbol on the current plan.
+        The symbol on your chart updates live. Others refresh every 30 seconds, or every 5 minutes from Twelve Data, and pause while their market is closed. A dash means the data source has no quote for that symbol.
       </p>
     </>
   );

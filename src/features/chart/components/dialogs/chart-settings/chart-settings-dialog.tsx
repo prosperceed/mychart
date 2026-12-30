@@ -8,6 +8,7 @@ import { useAppearanceStore } from "../../../store/appearance-store";
 import type { ChartAppearance } from "../../../types/appearance";
 import { AlertsTab } from "./alerts-tab";
 import { CanvasTab } from "./canvas-tab";
+import { DataTab } from "./data-tab";
 import { ScalesTab } from "./scales-tab";
 import { StatusLineTab } from "./status-line-tab";
 import { SymbolTab } from "./symbol-tab";
@@ -18,6 +19,7 @@ const TABS: Array<{ value: keyof ChartAppearance; label: string; content: () => 
   { value: "scales", label: "Scales", content: ScalesTab },
   { value: "canvas", label: "Canvas", content: CanvasTab },
   { value: "alerts", label: "Alerts", content: AlertsTab },
+  { value: "data", label: "Data", content: DataTab },
 ];
 
 export function ChartSettingsDialog() {

@@ -60,6 +60,7 @@ export const appearanceSchema = z.object({
     watermark: z.boolean(),
   }),
   alerts: z.object({ lineColor: hexColor, sound: z.boolean(), browserNotification: z.boolean() }),
+  data: z.object({ provider: z.enum(["auto", "oanda", "twelvedata"]) }).catch(DEFAULT_APPEARANCE.data),
 });
 
 export const sessionSchema = z.object({
@@ -73,7 +74,7 @@ export const alertsSchema = z
   .array(
     z.object({
       id: z.string().min(1).max(64),
-      source: z.enum(["gateio", "twelvedata"]),
+      source: z.enum(["gateio", "twelvedata", "oanda"]),
       symbol: z.string().min(1).max(32),
       price: z.number().finite().positive(),
       condition: z.enum(["crossing", "crossing_up", "crossing_down"]),

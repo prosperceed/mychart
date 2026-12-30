@@ -49,6 +49,24 @@ export const NATIVE_INTERVALS: Record<MarketSourceId, Partial<Record<Timeframe, 
     "1w": "1week",
     "1M": "1month",
   },
+  oanda: {
+    "1m": "M1",
+    "2m": "M2",
+    "5m": "M5",
+    "10m": "M10",
+    "15m": "M15",
+    "30m": "M30",
+    "1h": "H1",
+    "2h": "H2",
+    "3h": "H3",
+    "4h": "H4",
+    "6h": "H6",
+    "8h": "H8",
+    "12h": "H12",
+    "1d": "D",
+    "1w": "W",
+    "1M": "M",
+  },
 };
 
 const DERIVED: Partial<Record<Timeframe, Array<[Timeframe, number]>>> = {
@@ -94,7 +112,7 @@ export function resolveTimeframe(source: MarketSourceId, timeframe: Timeframe): 
   const baseMs = option ? BASE_MS[option[0]] : undefined;
   if (!option || baseMs === undefined) throw new Error(`No data source can build ${timeframe} candles.`);
   const [native, factor] = option;
-  const calendarMonths = native === "1M" && source === "twelvedata";
+  const calendarMonths = native === "1M" && source !== "gateio";
   return {
     native,
     interval: natives[native] ?? "",

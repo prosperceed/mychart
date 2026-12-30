@@ -4,7 +4,9 @@ import { BookmarkIcon as MarkOutline } from "@heroicons/react/24/outline";
 import { BookmarkIcon as MarkSolid } from "@heroicons/react/24/solid";
 import { cn } from "@/lib/utils";
 import { ASSET_CLASS_LABELS, SOURCE_LABELS } from "../../data/instruments";
+import { routeSource } from "../../market/provider-routing";
 import { sameInstrument, useWorkspaceStore } from "../../store/workspace-store";
+import { useChartServices } from "../providers/chart-services";
 import type { Instrument } from "../../types/market";
 
 interface SymbolResultRowProps {
@@ -19,6 +21,7 @@ export function SymbolResultRow({ instrument, active, onHover, onChoose }: Symbo
   const add = useWorkspaceStore((state) => state.addToWatchlist);
   const remove = useWorkspaceStore((state) => state.removeFromWatchlist);
   const Mark = watched ? MarkSolid : MarkOutline;
+  const { routing } = useChartServices();
 
   return (
     <li role="option" aria-selected={active} onMouseEnter={onHover} className="px-2">
@@ -31,7 +34,7 @@ export function SymbolResultRow({ instrument, active, onHover, onChoose }: Symbo
             {instrument.exchange ? ` · ${instrument.exchange}` : ""}
           </span>
           <span className="hidden w-20 shrink-0 text-right text-[0.6875rem] text-fg-subtle md:inline">
-            {SOURCE_LABELS[instrument.source]}
+            {SOURCE_LABELS[routeSource(instrument, routing.choice, routing.available)]}
           </span>
         </button>
         <button

@@ -1,6 +1,7 @@
 import dynamic from "next/dynamic";
 import { Suspense } from "react";
 import { requireUser } from "@/features/auth/server/session";
+import { isOandaConfigured } from "@/features/chart/server/oanda/oanda-config";
 
 const WorkspaceShell = dynamic(
   () =>
@@ -19,7 +20,7 @@ const WorkspaceShell = dynamic(
 async function AuthenticatedWorkspace() {
   const user = await requireUser();
   return (
-    <WorkspaceShell userId={user.userId} displayName={user.displayName} />
+    <WorkspaceShell userId={user.userId} displayName={user.displayName} availability={{ oanda: isOandaConfigured() }} />
   );
 }
 

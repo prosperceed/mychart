@@ -14,10 +14,12 @@ import { ChartServicesProvider } from "./providers/chart-services";
 import { SidePanel } from "./side-panel/side-panel";
 import { StatusBar } from "./status-bar/status-bar";
 import { TopBar } from "./top-bar/top-bar";
+import type { ProviderAvailability } from "../types/market";
 
 interface WorkspaceShellProps {
   userId: string;
   displayName: string;
+  availability: ProviderAvailability;
 }
 
 function WorkspaceLayout({ displayName }: { displayName: string }) {
@@ -45,10 +47,10 @@ function WorkspaceLayout({ displayName }: { displayName: string }) {
   );
 }
 
-export function WorkspaceShell({ userId, displayName }: WorkspaceShellProps) {
+export function WorkspaceShell({ userId, displayName, availability }: WorkspaceShellProps) {
   return (
     <TooltipProvider delayDuration={350} skipDelayDuration={150}>
-      <ChartServicesProvider userId={userId}>
+      <ChartServicesProvider userId={userId} availability={availability}>
         <TradesServicesProvider userId={userId}>
           <WorkspaceLayout displayName={displayName} />
         </TradesServicesProvider>

@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+
 const serverEnvSchema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -11,6 +14,14 @@ const serverEnvSchema = z.object({
     .min(32, "NEON_AUTH_COOKIE_SECRET must be at least 32 characters"),
   GROQ_API_KEY: z.string().min(1, "GROQ_API_KEY is required"),
   TWELVE_DATA_API_KEY: z.string().min(1, "TWELVE_DATA_API_KEY is required"),
+  TWELVE_DATA_CREDITS_PER_MINUTE: z.coerce.number().int().positive().default(8),
+  TWELVE_DATA_CREDITS_PER_DAY: z.coerce.number().int().positive().default(800),
+  OANDA_API_TOKEN: optional(z.string().min(20, "OANDA_API_TOKEN looks too short")),
+  OANDA_ACCOUNT_ID: optional(z.string().regex(/^[0-9-]{5,40}$/, "OANDA_ACCOUNT_ID looks like 101-004-1234567-001")),
+  OANDA_ENVIRONMENT: z.enum(["practice", "live"]).default("practice"),
+}).refine((env) => Boolean(env.OANDA_API_TOKEN) === Boolean(env.OANDA_ACCOUNT_ID), {
+  message: "Set both OANDA_API_TOKEN and OANDA_ACCOUNT_ID, or neither",
+  path: ["OANDA_ACCOUNT_ID"],
 });
 
 const clientEnvSchema = z.object({

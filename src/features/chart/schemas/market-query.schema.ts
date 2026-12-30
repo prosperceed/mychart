@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { TIMEFRAMES } from "../types/market";
 
-export const marketSourceSchema = z.enum(["gateio", "twelvedata"]);
+export const marketSourceSchema = z.enum(["gateio", "twelvedata", "oanda"]);
 
-const symbolSchema = z
+export const symbolSchema = z
   .string()
   .trim()
   .min(1)

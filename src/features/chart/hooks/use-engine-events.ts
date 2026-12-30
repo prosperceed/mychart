@@ -28,7 +28,10 @@ export function useEngineEvents(engine: ChartEngine | null) {
       }),
       engine.on("drawingSettings", (target) => useWorkspaceStore.getState().openDrawingSettings(target.id)),
       engine.on("alertMove", ({ id, price }) => useAlertStore.getState().updateAlert(id, { price })),
-      engine.on("dataStatus", (status) => feed().setStatus(status)),
+      engine.on("dataStatus", (status) => {
+        feed().setStatus(status);
+        if (status.state !== "ready") feed().setLast(null);
+      }),
       engine.on("lastCandle", (last) => feed().setLast(last)),
     ];
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());

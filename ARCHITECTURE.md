@@ -69,14 +69,20 @@ src/features/chart/
 ├── engine/         # KLineChart adapter (the only code that imports klinecharts)
 │   └── overlays/   # Custom drawing tools: fib, positions, ranges, shapes, text
 ├── market/         # Browser MarketDataProvider: API client, Gate.io WebSocket, polling
-├── server/         # Upstream sources (Gate.io, Twelve Data), cached market service
+├── server/         # Upstream sources (Gate.io, Twelve Data, OANDA), credit budget, cached market service
 ├── persistence/    # ChartStorage implementation (per-user browser storage)
 ├── store/          # Zustand: chart settings, drawings + undo history, workspace UI, feed
 ├── hooks/          # Engine sync, persistence, shortcuts, quotes, symbol search
 └── components/     # Top bar, drawing toolbar, canvas, side panel, status bar, dialogs
 ```
 
-**Data flow.** The browser calls `/api/market/{candles,quotes,search}`. Each route checks the session, validates the query with Zod, and calls the cached market service. Responses from Gate.io (crypto) and Twelve Data (forex, stocks, indices, ETFs, commodities) are parsed with Zod. The Twelve Data key stays on the server. Live crypto bars stream from the Gate.io WebSocket in the browser. Other markets poll every 30 seconds.
+**Data flow.** The browser calls `/api/market/{candles,quotes,search}`. Each route checks the session, validates the query with Zod, and calls the cached market service. Responses from Gate.io (crypto) and Twelve Data (forex, stocks, indices, ETFs, commodities) are parsed with Zod. The Twelve Data key stays on the server. Live crypto bars stream from the Gate.io WebSocket in the browser.
+
+**Providers.** Crypto comes from Gate.io and stocks and ETFs from Twelve Data. Currency pairs and metals can come from OANDA or Twelve Data. The trader picks one in Chart settings › Data (`appearance.data.provider`: `auto`, `oanda` or `twelvedata`). `market/provider-routing.ts` swaps the source only at request time, so watchlists, drawings and alerts keep their saved keys. OANDA's own index and commodity markets are found through search when OANDA is set up. FOREX.com is listed as coming soon: its API needs a key from FOREX.com support and signs in with the account password.
+
+**OANDA.** This is optional and enabled by `OANDA_API_TOKEN` and `OANDA_ACCOUNT_ID` (practice or live). Candles and quotes go through REST. Live prices come from one shared upstream pricing stream per server process (`oanda-stream-hub.ts`), relayed to each chart through `/api/market/stream` as server-sent events. The browser builds candles from the ticks (`market/tick-candles.ts`). If the stream is unavailable, the chart falls back to polling.
+
+**Twelve Data allowance.** `credit-budget.ts` holds spending under `TWELVE_DATA_CREDITS_PER_MINUTE` and `TWELVE_DATA_CREDITS_PER_DAY`. A few credits a minute are reserved for the chart over the watchlist and search. When the allowance is used up, the last good result is served instead of an error. The budget is kept per server process. Polling follows the timeframe (1 minute intraday, 2 minutes for hourly charts, 5 minutes for daily and above). It also pauses while the market is closed (`market/market-hours.ts`). Twelve Data quotes are cached for 5 minutes.
 
 **Engine boundary.** Features talk only to `ChartEngine`. `KLineChartEngine` implements it and is loaded with a dynamic import, so no chart code reaches the landing page or the server. Indicators are computed by Mychart's own tested functions and registered as KLineChart indicators. Heikin Ashi is a tested data transform.
 

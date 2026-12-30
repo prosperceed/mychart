@@ -41,7 +41,7 @@ export function AlertsTab() {
         />
       </SettingSection>
       <p className="rounded-xl bg-surface-subtle px-3.5 py-3 text-[0.75rem] leading-relaxed text-fg-muted">
-        Alerts are checked while Mychart is open in a browser tab. Crypto is checked on every live price; other markets every 30 seconds.
+        Alerts are checked while Mychart is open in a browser tab. The symbol on your chart is checked on every price update. Other symbols are checked when their prices refresh, and not while their market is closed.
       </p>
     </div>
   );

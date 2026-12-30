@@ -9,6 +9,7 @@ import {
 import type { AssetClass, Candle, Instrument, Quote } from "../types/market";
 import { fetchJson } from "@/lib/server/fetch-json";
 import { MarketDataError } from "./market-error";
+import { withCredits } from "./twelvedata-budget";
 
 const BASE_URL = "https://api.twelvedata.com";
 
@@ -56,34 +57,38 @@ export async function fetchTwelveDataCandles(
   if (endTime !== undefined) {
     params.set("end_date", new Date(endTime - 1000).toISOString().slice(0, 19).replace("T", " "));
   }
-  const body = await fetchJson(`${BASE_URL}/time_series?${params}`);
-  const parsed = twelveDataSeriesSchema.safeParse(body);
-  if (!parsed.success) {
-    throw upstreamError(body, symbol);
-  }
-  return parsed.data.values.map((row) => ({
+  const key = endTime === undefined ? `latest:${symbol}:${interval}:${limit}` : `history:${symbol}:${interval}:${endTime}:${limit}`;
+  return withCredits(key, 1, "chart", async () => {
+    const body = await fetchJson(`${BASE_URL}/time_series?${params}`);
+    const parsed = twelveDataSeriesSchema.safeParse(body);
+    if (!parsed.success) throw upstreamError(body, symbol);
+    return parsed.data.values.map(toCandle);
+  });
+}
+
+function toCandle(row: { datetime: number; open: number; high: number; low: number; close: number; volume?: number }): Candle {
+  return {
     time: row.datetime,
     open: row.open,
     high: row.high,
     low: row.low,
     close: row.close,
     volume: row.volume ?? 0,
-  }));
+  };
 }
 
 export async function fetchTwelveDataQuote(symbol: string): Promise<Quote | null> {
   const params = new URLSearchParams({ symbol, apikey: getServerEnv().TWELVE_DATA_API_KEY });
-  const parsed = twelveDataQuoteSchema.safeParse(await fetchJson(`${BASE_URL}/quote?${params}`));
-  return parsed.success
-    ? { symbol, last: parsed.data.close, changePercent: parsed.data.percent_change }
-    : null;
+  return withCredits(`quote:${symbol}`, 1, "background", async () => {
+    const parsed = twelveDataQuoteSchema.safeParse(await fetchJson(`${BASE_URL}/quote?${params}`));
+    return parsed.success ? { symbol, last: parsed.data.close, changePercent: parsed.data.percent_change } : null;
+  }).catch(() => null);
 }
 
 export async function searchTwelveData(query: string): Promise<Instrument[]> {
   const params = new URLSearchParams({ symbol: query, outputsize: "30" });
-  const parsed = twelveDataSearchSchema.safeParse(
-    await fetchJson(`${BASE_URL}/symbol_search?${params}`),
-  );
+  const body = await withCredits(`search:${query}`, 1, "background", () => fetchJson(`${BASE_URL}/symbol_search?${params}`)).catch(() => null);
+  const parsed = twelveDataSearchSchema.safeParse(body);
   if (!parsed.success) {
     return [];
   }

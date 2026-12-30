@@ -1,3 +1,5 @@
+import type { ProviderChoice } from "./market";
+
 export interface CandlePartColors {
   visible: boolean;
   up: string;
@@ -43,6 +45,9 @@ export interface ChartAppearance {
     sound: boolean;
     browserNotification: boolean;
   };
+  data: {
+    provider: ProviderChoice;
+  };
 }
 
 export const DEFAULT_APPEARANCE: ChartAppearance = {
@@ -83,5 +88,8 @@ export const DEFAULT_APPEARANCE: ChartAppearance = {
     lineColor: "#e0a84f",
     sound: true,
     browserNotification: false,
+  },
+  data: {
+    provider: "auto",
   },
 };

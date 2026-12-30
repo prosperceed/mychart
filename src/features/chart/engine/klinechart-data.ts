@@ -38,7 +38,9 @@ export class DataController {
   }
 
   load(instrument: Instrument, timeframe: Timeframe, provider: MarketDataProvider) {
+    const switched = this.source !== null && this.source.provider.id !== provider.id;
     this.source = { instrument, timeframe, provider };
+    if (switched) this.chart.resetData();
     this.chart.setSymbol({ ticker: instrument.symbol, pricePrecision: instrument.pricePrecision, volumePrecision: 2 });
     this.chart.setPeriod(PERIODS[timeframe]);
   }
@@ -50,7 +52,7 @@ export class DataController {
   }
 
   private key(source: Source) {
-    return `${source.instrument.source}:${source.instrument.symbol}:${source.timeframe}`;
+    return `${source.provider.id}:${source.instrument.source}:${source.instrument.symbol}:${source.timeframe}`;
   }
 
   private present(candles: Candle[]): KLineData[] {
@@ -117,7 +119,8 @@ export class DataController {
       if (!source) return;
       this.unsubscribe?.();
       this.unsubscribe = source.provider.subscribe(
-        { symbol: source.instrument.symbol, source: source.instrument.source, timeframe: source.timeframe },
+        source.instrument,
+        source.timeframe,
         (candle) => {
           const last = this.raw.at(-1);
           if (!last || candle.time < last.time) return;

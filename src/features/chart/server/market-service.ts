@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { matchesQuery, normalizeQuery } from "../data/instrument-match";
 import { INSTRUMENTS } from "../data/instruments";
+import { isInterchangeable } from "../market/provider-routing";
 import type {
   Candle,
   Instrument,
@@ -12,6 +13,8 @@ import type {
 import { fetchCandles } from "./candle-source";
 import { fetchGateInstruments, fetchGateQuote } from "./gateio-source";
 import { capture, type ApiResult } from "@/lib/server/api-result";
+import { isOandaConfigured } from "./oanda/oanda-config";
+import { fetchOandaInstruments, fetchOandaQuote } from "./oanda/oanda-source";
 import { fetchTwelveDataQuote, searchTwelveData } from "./twelvedata-source";
 
 export async function getHistoricalCandles(
@@ -37,15 +40,23 @@ export async function getLatestCandles(
   "use cache";
   const result = await capture(() => fetchCandles(source, symbol, timeframe, undefined, limit));
   if (!result.ok) cacheLife("seconds");
-  else if (source === "gateio") cacheLife({ stale: 5, revalidate: 5, expire: 30 });
-  else cacheLife({ stale: 20, revalidate: 20, expire: 60 });
+  else if (source === "twelvedata") cacheLife({ stale: 30, revalidate: 30, expire: 120 });
+  else cacheLife({ stale: 5, revalidate: 5, expire: 30 });
   return result;
 }
 
+const QUOTES = { gateio: fetchGateQuote, oanda: fetchOandaQuote, twelvedata: fetchTwelveDataQuote } satisfies Record<MarketSourceId, unknown>;
+
 export async function getQuote(source: MarketSourceId, symbol: string): Promise<Quote | null> {
   "use cache";
-  cacheLife(source === "gateio" ? { stale: 10, revalidate: 10, expire: 60 } : { stale: 60, revalidate: 60, expire: 300 });
-  return source === "gateio" ? fetchGateQuote(symbol) : fetchTwelveDataQuote(symbol);
+  cacheLife(source === "twelvedata" ? { stale: 300, revalidate: 300, expire: 900 } : { stale: 10, revalidate: 10, expire: 60 });
+  return QUOTES[source](symbol);
+}
+
+export async function getOandaInstruments(): Promise<Instrument[]> {
+  "use cache";
+  cacheLife("hours");
+  return fetchOandaInstruments();
 }
 
 async function getCryptoInstruments(): Promise<Instrument[]> {
@@ -77,16 +88,17 @@ export async function searchInstruments(rawQuery: string): Promise<Instrument[]>
     return INSTRUMENTS;
   }
 
-  const [crypto, external] = await Promise.all([
+  const [crypto, oanda, external] = await Promise.all([
     getCryptoInstruments().catch(() => []),
+    isOandaConfigured() ? getOandaInstruments().catch(() => []) : [],
     query.length >= 2 ? searchTwelveDataCached(rawQuery.trim()).catch(() => []) : [],
   ]);
 
   const seen = new Set<string>();
   const score = rank(query);
-  return [...INSTRUMENTS.filter(matches), ...crypto.filter(matches), ...external]
+  return [...INSTRUMENTS.filter(matches), ...crypto.filter(matches), ...oanda.filter(matches), ...external]
     .filter((item) => {
-      const key = `${item.source}:${item.symbol}`;
+      const key = isInterchangeable(item) ? `swappable:${item.symbol}` : `${item.source}:${item.symbol}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
