@@ -32,7 +32,7 @@ function memoryStore() {
   return { store, usage };
 }
 
-const session = { userId: "u1", email: "t@example.test", displayName: "Test", role: "trader", issuedAt: 0, expiresAt: 1, mode: "mock" } as const;
+const session = { userId: "u1", email: "t@example.test", displayName: "Test", image: null };
 const stats = { closedTrades: 8, wins: 4, losses: 4, winRate: 0.5, netResult: 10, expectancy: 1.25, profitFactor: 1.2, averageR: null };
 const weekly = {
   kind: "weekly" as const,

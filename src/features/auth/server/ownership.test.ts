@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertOwner } from "./session";
+import { assertOwner } from "./ownership";
 
 describe("assertOwner", () => {
   it("allows access when resource belongs to current user", () => {

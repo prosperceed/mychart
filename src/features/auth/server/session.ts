@@ -1,86 +1,37 @@
-import { cookies } from "next/headers";
+import "server-only";
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { connection } from "next/server";
-import { getServerEnv } from "@/lib/env";
-import type { AuthSession, UserRole } from "../schemas/auth.schema";
-import { createSessionToken, verifySessionToken } from "./session-token";
-
-export const SESSION_COOKIE_NAME = "mychart_session";
-const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 7;
-
-export function isMockAuthMode(): boolean {
-  const { NEON_AUTH_BASE_URL } = getServerEnv();
-  return new URL(NEON_AUTH_BASE_URL).hostname === "auth.mock.neon.tech";
-}
+import { getDb } from "@/db";
+import { profiles } from "@/db/schema/users";
+import { auth } from "@/lib/auth/server";
+import { sessionSchema, type AuthSession } from "../schemas/auth.schema";
 
 export async function getSession(): Promise<AuthSession | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!token) {
-    return null;
-  }
-  await connection();
-  const { NEON_AUTH_COOKIE_SECRET } = getServerEnv();
-  return verifySessionToken(token, NEON_AUTH_COOKIE_SECRET);
+  const { data } = await auth.getSession();
+  const user = data?.user;
+  if (!user) return null;
+  const parsed = sessionSchema.safeParse({
+    userId: user.id,
+    email: user.email,
+    displayName: user.name?.trim() || user.email.split("@")[0],
+    image: user.image ?? null,
+  });
+  return parsed.success ? parsed.data : null;
 }
 
 export async function requireUser(): Promise<AuthSession> {
   const session = await getSession();
-  if (!session) {
-    redirect("/sign-in");
-  }
+  if (!session) redirect("/sign-in");
   return session;
 }
 
 export async function requireAdmin(): Promise<AuthSession> {
   const session = await requireUser();
-  if (session.role !== "admin") {
-    redirect("/workspace");
-  }
+  const [profile] = await getDb()
+    .select({ role: profiles.role, status: profiles.status })
+    .from(profiles)
+    .where(eq(profiles.authUserId, session.userId))
+    .limit(1);
+  if (profile?.role !== "admin" || profile.status !== "active") redirect("/workspace");
   return session;
-}
-
-export function assertOwner(
-  resourceUserId: string,
-  currentUserId: string,
-): void {
-  if (resourceUserId !== currentUserId) {
-    throw new Error("Forbidden: resource belongs to another user");
-  }
-}
-
-export async function setSessionCookie(input: {
-  userId: string;
-  email: string;
-  displayName: string;
-  role?: UserRole;
-}): Promise<AuthSession> {
-  const env = getServerEnv();
-  const now = Date.now();
-  const session: AuthSession = {
-    userId: input.userId,
-    email: input.email,
-    displayName: input.displayName,
-    role: input.role ?? "trader",
-    issuedAt: now,
-    expiresAt: now + SESSION_DURATION_MS,
-    mode: isMockAuthMode() ? "mock" : "neon",
-  };
-
-  const token = createSessionToken(session, env.NEON_AUTH_COOKIE_SECRET);
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: env.NODE_ENV === "production" && !isMockAuthMode(),
-    path: "/",
-    maxAge: SESSION_DURATION_MS / 1000,
-  });
-
-  return session;
-}
-
-export async function clearSessionCookie(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE_NAME);
 }

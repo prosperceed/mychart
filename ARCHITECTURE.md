@@ -31,7 +31,7 @@ src/
 │       └── index.ts
 ├── features/
 │   ├── marketing/            # Landing components, SEO helpers
-│   ├── auth/                 # Zod schemas, HMAC session helpers, requireUser/requireAdmin, forms
+│   ├── auth/                 # Session schema, getSession/requireUser/requireAdmin, Google sign-in UI
 │   ├── chart/                # Workspace shell, Zustand store, KLineChart engine, market data
 │   ├── trades/               # Trade CRUD, CSV import, broker adapter interface
 │   ├── analytics/            # Pure tested metric calculations and formulas
@@ -42,12 +42,13 @@ src/
 │   ├── query-provider.tsx    # TanStack Query v5 client provider
 │   ├── theme-provider.tsx    # Light/dark theme context (useSyncExternalStore)
 │   └── utils.ts
-└── proxy.ts                  # Next.js 16 Proxy guarding /workspace/* and /admin/*
+├── proxy.ts                  # Neon Auth middleware guarding /workspace/* and /admin/*
+└── instrumentation.ts        # Prefers IPv4 and allows slower address fallback for outbound requests
 ```
 
 ## Data Flow
 
-1. **Request boundary:** `src/proxy.ts` performs fast cookie checks and redirects unauthenticated requests from `/workspace/*` and `/admin/*` to `/sign-in`.
+1. **Request boundary:** `src/proxy.ts` runs Neon Auth's `auth.middleware()`. It validates and refreshes the session cookie and redirects signed-out requests from `/workspace/*` and `/admin/*` to `/sign-in`.
 2. **Server verification:** Server Components, Server Actions, and Route Handlers call `requireUser()` or `requireAdmin()` and verify ownership with `assertOwner()` — never relying on `proxy.ts` alone.
 3. **Validation boundary:** Every external input and output (env vars, forms, route handlers, CSV rows, market candles, Groq responses) is parsed with Zod.
 4. **State split:** Zustand holds ephemeral chart/workspace UI state. TanStack Query manages client-fetched server state. React Context is reserved for theme and dependency injection.
@@ -142,3 +143,13 @@ src/lib/ai/       # Groq client (fetch, no SDK), model config and cost estimates
 **Limits and logging.** Daily limits per user (`AI_DAILY_REPORT_LIMIT`, `AI_DAILY_CHAT_LIMIT`) reset at 00:00 UTC. Every request writes an `ai_usage` row with feature, status (ok, error, cached, limited, refused), model, tokens, estimated cost and time taken. Reports are cached in `ai_reports` by a hash of the prompt version, model and request, and their findings are copied to `habit_observations`. Calls to Groq time out (`AI_REPORT_TIMEOUT_MS`, `AI_CHAT_TIMEOUT_MS`), and database calls time out after 8 s with a clear message. The assistant panel is lazy-loaded. The measured findings show without the model, and the rest of the workspace does not depend on it.
 
 **Stop history.** Editing a saved trade's stop appends `{ at, from, to }` to `trade.stopChanges`, which the widened-stop check reads. Trades logged before this change have no history.
+
+## Authentication
+
+Mychart uses Neon Auth (Managed Better Auth, `@neon/auth`). Sign-in and sign-up offer Google only.
+
+- `src/lib/auth/server.ts` creates the server instance from the validated `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`. `src/lib/auth/client.ts` is the browser client.
+- `/api/auth/[...path]` proxies every auth call to Neon. The Google button calls `authClient.signIn.social({ provider: "google" })` and returns to `/workspace`. A failed flow returns to `/sign-in?error=google`.
+- `getSession()` maps Neon's user to `AuthSession` (`userId`, `email`, `displayName`, `image`) without touching the app database. `requireAdmin()` reads `profiles.role` and `profiles.status`. The assistant store creates the `profiles` row, keyed by `auth_user_id`, the first time it is needed.
+- Users, sessions and OAuth accounts live in the `neon_auth` schema, which Neon manages. App tables live in `public` and are created by the Drizzle migrations.
+- Development uses Neon's shared Google keys. Before launch: add your own Google OAuth client in Neon (Settings › Auth › OAuth providers) with the redirect URI `{NEON_AUTH_BASE_URL}/callback/google`, add the production origin to trusted domains, and turn off email and password sign-in in the Neon console so Google is the only method server-side as well.
