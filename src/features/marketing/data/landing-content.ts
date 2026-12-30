@@ -7,27 +7,27 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Does Mychart give trade signals or execute orders?",
     answer:
-      "Never. You do the analysis and place every trade yourself. Mychart is a quiet workspace for charting, recording your decisions, and reviewing your own behavior over time.",
+      "Never. You do the analysis and place every trade yourself, with your own broker. Mychart is a workspace for charting, recording your decisions and reviewing your own behaviour over time.",
   },
   {
     question: "What does the AI assistant actually do?",
     answer:
-      "It reviews the trades and notes you log against your own written rules. It points out recurring habits such as early exits, oversized positions, or off-plan entries. All performance figures are calculated with tested math, never estimated by AI.",
+      "Mychart's code measures your closed trades for recurring habits, such as bigger size or quick trades after a loss, busy days, holding losers longer than winners and widened stops. The assistant explains those findings, cites the trades behind each one and says when there is too little data. It never calculates numbers itself and never gives buy or sell signals.",
   },
   {
-    question: "Can I connect my broker right now?",
+    question: "Which markets can I chart?",
     answer:
-      "Not yet. Manual trade entry and CSV import are planned first, followed by read-only broker sync in a future release. Mychart will never ask for trading or withdrawal permissions.",
+      "Crypto, forex, stocks, ETFs, indices and commodities, on 22 timeframes. Crypto prices stream live, and other markets refresh every one to five minutes while they are open.",
   },
   {
-    question: "How are profit, loss, and mixed currencies handled?",
+    question: "Can I connect my broker?",
     answer:
-      "Every trade record tracks exact numeric amounts, fees, and currency. Different currencies are never summed together without an explicit conversion rate.",
+      "Not yet. You can log trades by hand, import a CSV from your broker or exchange, or add a trade straight from a position you drew on the chart. Read-only broker sync is coming soon, and Mychart will never ask for trading or withdrawal permissions.",
   },
   {
-    question: "Which features are live today?",
+    question: "How are profit, loss and mixed currencies handled?",
     answer:
-      "Account sign-in, the protected workspace shell, theme switching, and the database foundation are ready. The interactive chart engine, trade import tools, performance analytics, and AI habit reports are actively being built.",
+      "Every figure is worked out from your fills with exact decimal maths, after fees. Different currencies are never added together without a conversion rate, and trades that cannot be converted are left out and counted for you.",
   },
 ];
 

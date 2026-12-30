@@ -18,26 +18,26 @@ export function ReviewSection() {
               An assistant that studies your habits, not the market.
             </h2>
             <p className="mt-5 text-[1rem] leading-[1.65] text-fg-muted">
-              The assistant never tells you what to buy or sell. It records your
-              own activity, measures consistency against your stated rules, and
-              surfaces patterns you tend to overlook after a session closes.
+              The assistant never tells you what to buy or sell. Mychart&apos;s
+              code measures your own trades for recurring habits, and the
+              assistant explains what it found in plain English.
             </p>
           </Reveal>
 
           <ul className="mt-8 space-y-3 border-t border-border pt-6 text-[0.9375rem] text-fg-muted">
             <Reveal delay={0.14} y={12}>
               <li className="border-b border-border pb-3">
-                Records context, entry reasoning, and rule adherence over time
+                Checks sizing and pace after losses, busy days, holding losers and widened stops
               </li>
             </Reveal>
             <Reveal delay={0.2} y={12}>
               <li className="border-b border-border pb-3">
-                Highlights repeated deviations in timing, sizing, and exits
+                Every finding cites the trades behind it and says when there is too little data
               </li>
             </Reveal>
             <Reveal delay={0.26} y={12}>
               <li className="pb-1">
-                Keeps final judgment and execution firmly in your hands
+                Educational feedback, never signals. Every decision stays yours
               </li>
             </Reveal>
           </ul>

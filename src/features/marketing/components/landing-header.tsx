@@ -4,7 +4,8 @@ import { BrandMark } from "./brand-mark";
 
 export function LandingHeader() {
   return (
-    <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-6 py-6 md:px-10 lg:px-14">
+    <header className="sticky top-0 z-30 w-full border-b border-transparent bg-bg/75 backdrop-blur-md supports-[backdrop-filter]:bg-bg/60">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-6 py-4 md:px-10 lg:px-14">
       <Link
         href="/"
         aria-label="Mychart home"
@@ -39,6 +40,7 @@ export function LandingHeader() {
           Get started
         </Link>
         <ThemeToggle />
+      </div>
       </div>
     </header>
   );

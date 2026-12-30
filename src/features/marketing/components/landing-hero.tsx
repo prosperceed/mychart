@@ -3,6 +3,8 @@ import { HeroBackdrop } from "./hero-backdrop";
 import { HeroStage } from "./hero-stage";
 import { Reveal } from "./motion/reveal";
 
+const PROOF_POINTS = ["Crypto, forex, stocks and indices", "Every number from tested code", "No signals, ever"];
+
 export function LandingHero() {
   return (
     <section className="relative w-full overflow-hidden">
@@ -26,14 +28,31 @@ export function LandingHero() {
           </Reveal>
 
           <Reveal immediate delay={0.2} y={14}>
-            <div className="mt-9">
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link
                 href="/sign-up"
                 className="inline-flex h-11 items-center justify-center rounded-full bg-fg px-7 text-[0.875rem] font-medium text-bg transition-opacity hover:opacity-88 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Get started
               </Link>
+              <Link
+                href="#how-it-works"
+                className="text-[0.875rem] font-medium text-fg-muted underline decoration-border-strong underline-offset-[6px] transition-colors hover:text-fg hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+              >
+                See how it works
+              </Link>
             </div>
+          </Reveal>
+
+          <Reveal immediate delay={0.3} y={10}>
+            <ul className="mt-10 flex flex-col gap-2 text-[0.8125rem] text-fg-muted sm:flex-row sm:flex-wrap sm:gap-x-5">
+              {PROOF_POINTS.map((point) => (
+                <li key={point} className="flex items-center gap-2">
+                  <span className="h-1 w-1 rounded-full bg-accent" aria-hidden="true" />
+                  {point}
+                </li>
+              ))}
+            </ul>
           </Reveal>
         </div>
 

@@ -30,11 +30,8 @@ export function LandingFooter() {
               </Link>
             </div>
 
-            <Link
-              href="#features"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-strong font-mono text-[0.6rem] font-semibold tracking-[0.06em] text-fg uppercase transition-colors hover:border-accent hover:text-accent"
-            >
-              MYC
+            <Link href="#top" className="text-[0.8125rem] text-fg-muted transition-colors hover:text-fg">
+              Back to top
             </Link>
           </div>
         </div>

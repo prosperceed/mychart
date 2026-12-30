@@ -41,17 +41,17 @@ export function WorkspaceSection() {
           <ul className="mt-8 space-y-3 border-t border-border pt-6 text-[0.9375rem] text-fg-muted">
             <Reveal delay={0.14} y={12}>
               <li className="border-b border-border pb-3">
-                Clean multi-timeframe views with persistent annotations
+                Trend lines, channels, Fibonacci tools, shapes and long or short positions that shade as price moves
               </li>
             </Reveal>
             <Reveal delay={0.2} y={12}>
               <li className="border-b border-border pb-3">
-                Structured pre-trade checklists attached directly to each setup
+                Twenty-two timeframes with favourites, price alerts and layouts saved per symbol
               </li>
             </Reveal>
             <Reveal delay={0.26} y={12}>
               <li className="pb-1">
-                Full light and dark themes tuned for long chart sessions
+                Light and dark themes tuned for long chart sessions
               </li>
             </Reveal>
           </ul>
