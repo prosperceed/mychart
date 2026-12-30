@@ -1,7 +1,7 @@
-import type { Coordinate, DeepPartial, Overlay, OverlayFigure, OverlayStyle } from "klinecharts";
+import { utils, type Coordinate, type DeepPartial, type Overlay, type OverlayFigure, type OverlayStyle } from "klinecharts";
 import { DEFAULT_DRAWING_STYLE, type DrawingStyle, type DrawingTool } from "../../types/engine";
 import { alpha } from "../klinechart-theme";
-import { boxTextAnchor, lineTextAnchor, type Pt } from "./geometry";
+import { boxTextAnchor, lineTextAnchor, splitAroundText, type Pt } from "./geometry";
 
 let cachedFont: string | null = null;
 
@@ -13,6 +13,13 @@ export function fontFamily(): string {
 export interface DrawingExtend {
   tool: DrawingTool;
   style: DrawingStyle;
+  hovered?: boolean;
+  selected?: boolean;
+}
+
+export function isEmphasised(overlay: Overlay<unknown>): boolean {
+  const { hovered, selected } = readExtend(overlay);
+  return hovered === true || selected === true;
 }
 
 export function readExtend(overlay: Overlay<unknown>): Partial<DrawingExtend> {
@@ -77,6 +84,26 @@ function textFigure(anchor: ReturnType<typeof lineTextAnchor>, style: DrawingSty
 export function lineText(a: Pt, b: Pt, style: DrawingStyle): OverlayFigure[] {
   if (!style.text) return [];
   return [textFigure(lineTextAnchor(a, b, style.textAlign, style.textVerticalAlign), style)];
+}
+
+export function lineWithText(lineStart: Pt, lineEnd: Pt, a: Pt, b: Pt, style: DrawingStyle): OverlayFigure[] {
+  if (!style.text) return [{ type: "line", attrs: { coordinates: [lineStart, lineEnd] } }];
+  const anchor = lineTextAnchor(a, b, style.textAlign, style.textVerticalAlign);
+  const segments =
+    style.textVerticalAlign === "middle"
+      ? splitAroundText(lineStart, lineEnd, anchor, textWidth(style))
+      : [[lineStart, lineEnd]];
+  return [
+    ...segments.map((coordinates): OverlayFigure => ({ type: "line", attrs: { coordinates } })),
+    textFigure(anchor, style),
+  ];
+}
+
+function textWidth(style: DrawingStyle): number {
+  const weight = `${style.italic ? "italic " : ""}${style.bold ? 700 : 500}`;
+  return Math.max(
+    ...style.text.split("\n").map((line) => utils.calcTextWidth(line, style.fontSize, weight, fontFamily())),
+  );
 }
 
 export function boxText(a: Pt, b: Pt, style: DrawingStyle): OverlayFigure[] {

@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
-import { TIMEFRAME_LABELS } from "../../types/market";
+import { TIMEFRAME_SPECS } from "../../market/timeframes";
 import { selectSettings, useChartStore } from "../../store/chart-store";
 import { useWorkspaceStore } from "../../store/workspace-store";
 import { useChartServices } from "../providers/chart-services";
@@ -68,7 +68,7 @@ export function LayoutsDialog() {
             >
               <span className="truncate text-[0.8125rem] font-medium">{layout.name}</span>
               <span className="truncate text-[0.75rem] text-fg-muted">
-                {layout.settings.instrument.symbol} · {TIMEFRAME_LABELS[layout.settings.timeframe]} ·{" "}
+                {layout.settings.instrument.symbol} · {TIMEFRAME_SPECS[layout.settings.timeframe].label} ·{" "}
                 {layout.settings.indicators.length} indicators
               </span>
             </button>

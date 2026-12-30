@@ -1,6 +1,6 @@
 import type { Chart, Coordinate, Overlay, OverlayTemplate, Point } from "klinecharts";
 import { boxFigure, fillOpacityOf, formatPercent, formatPrice, labelFigure } from "./shared";
-import { readStyle } from "./style";
+import { isEmphasised, readStyle } from "./style";
 
 const DEFAULT_WIDTH_PX = 140;
 const DEFAULT_RISK_PX = 40;
@@ -27,7 +27,7 @@ function createPositionOverlay(name: string, side: "long" | "short"): OverlayTem
       const midX = (pEntry.x + right) / 2;
       const { targetColor, stopColor } = readStyle(overlay);
       const opacity = fillOpacityOf(overlay);
-      return [
+      const zones = [
         boxFigure(pEntry.x, pEntry.y, right, pTarget.y, targetColor, opacity),
         boxFigure(pEntry.x, pEntry.y, right, pStop.y, stopColor, opacity),
         {
@@ -35,6 +35,10 @@ function createPositionOverlay(name: string, side: "long" | "short"): OverlayTem
           attrs: { coordinates: [{ x: pEntry.x, y: pEntry.y }, { x: right, y: pEntry.y }] },
           styles: { color: "rgba(128,128,128,0.8)" },
         },
+      ];
+      if (!isEmphasised(overlay)) return zones;
+      return [
+        ...zones,
         labelFigure(midX, pTarget.y + (pTarget.y < pEntry.y ? -12 : 12), `Target ${formatPrice(chart, target)} (${pct(target)})`, targetColor),
         labelFigure(midX, pStop.y + (pStop.y < pEntry.y ? -12 : 12), `Stop ${formatPrice(chart, stop)} (${pct(stop)})`, stopColor),
         labelFigure(midX, pEntry.y, `${side === "long" ? "Long" : "Short"} · R:R ${ratio}`, "#4c524e"),

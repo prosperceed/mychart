@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CHART_TYPES, DEFAULT_DRAWING_STYLE, DRAWING_TOOLS } from "../types/engine";
 import { INDICATOR_TYPES } from "../types/indicator";
 import { DEFAULT_APPEARANCE } from "../types/appearance";
+import { DEFAULT_FAVOURITE_TIMEFRAMES } from "../market/timeframes";
 import { TIMEFRAMES } from "../types/market";
 import { instrumentSchema } from "./market-query.schema";
 
@@ -65,6 +66,7 @@ export const sessionSchema = z.object({
   settings: chartSettingsSchema,
   watchlist: z.array(instrumentSchema).max(200),
   appearance: appearanceSchema.catch(DEFAULT_APPEARANCE),
+  favouriteTimeframes: z.array(z.enum(TIMEFRAMES)).max(TIMEFRAMES.length).catch(DEFAULT_FAVOURITE_TIMEFRAMES),
 });
 
 export const alertsSchema = z

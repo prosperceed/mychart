@@ -1,6 +1,6 @@
 import type { OverlayTemplate } from "klinecharts";
 import { extendLine } from "./geometry";
-import { lineEnds, lineText, readStyle } from "./style";
+import { lineEnds, lineWithText, readStyle } from "./style";
 
 const base = {
   needDefaultPointFigure: true,
@@ -17,9 +17,8 @@ export const lineOverlay: OverlayTemplate = {
     const style = readStyle(overlay);
     const [start, end] = extendLine(coordinates[0], coordinates[1], bounding, style.extendLeft, style.extendRight);
     return [
-      { type: "line", attrs: { coordinates: [start, end] } },
+      ...lineWithText(start, end, coordinates[0], coordinates[1], style),
       ...lineEnds([coordinates[0], coordinates[1]], style),
-      ...lineText(coordinates[0], coordinates[1], style),
     ];
   },
 };
@@ -33,7 +32,7 @@ export const horizontalLineOverlay: OverlayTemplate = {
     const { y } = coordinates[0];
     const start = { x: 0, y };
     const end = { x: bounding.width, y };
-    return [{ type: "line", attrs: { coordinates: [start, end] } }, ...lineText(start, end, readStyle(overlay))];
+    return lineWithText(start, end, start, end, readStyle(overlay));
   },
 };
 
@@ -45,7 +44,7 @@ export const horizontalRayOverlay: OverlayTemplate = {
     if (coordinates.length < 1) return [];
     const start = coordinates[0];
     const end = { x: bounding.width, y: start.y };
-    return [{ type: "line", attrs: { coordinates: [start, end] } }, ...lineText(start, end, readStyle(overlay))];
+    return lineWithText(start, end, start, end, readStyle(overlay));
   },
 };
 
@@ -59,12 +58,11 @@ export const verticalLineOverlay: OverlayTemplate = {
     const style = readStyle(overlay);
     const along = { top: 0, middle: 0.5, bottom: 1 }[style.textVerticalAlign];
     const y = 24 + (bounding.height - 48) * along;
-    const figures = [{ type: "line", attrs: { coordinates: [{ x, y: 0 }, { x, y: bounding.height }] } }];
-    if (!style.text) return figures;
-    const align = style.textAlign === "left" ? "top" : style.textAlign === "right" ? "bottom" : "middle";
-    return [
-      ...figures,
-      ...lineText({ x, y: y + 1 }, { x, y }, { ...style, textAlign: "center", textVerticalAlign: align }),
-    ];
+    const side = style.textAlign === "left" ? "top" : style.textAlign === "right" ? "bottom" : "middle";
+    return lineWithText({ x, y: bounding.height }, { x, y: 0 }, { x, y: y + 1 }, { x, y }, {
+      ...style,
+      textAlign: "center",
+      textVerticalAlign: side,
+    });
   },
 };

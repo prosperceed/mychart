@@ -6,22 +6,12 @@ import {
   twelveDataSearchSchema,
   twelveDataSeriesSchema,
 } from "../schemas/upstream.schema";
-import type { AssetClass, Candle, Instrument, Quote, Timeframe } from "../types/market";
+import type { AssetClass, Candle, Instrument, Quote } from "../types/market";
 import { fetchJson, MarketDataError } from "./market-error";
 
 const BASE_URL = "https://api.twelvedata.com";
 
-const INTERVALS: Record<Timeframe, string> = {
-  "1m": "1min",
-  "5m": "5min",
-  "15m": "15min",
-  "30m": "30min",
-  "1h": "1h",
-  "4h": "4h",
-  "1d": "1day",
-  "1w": "1week",
-  "1M": "1month",
-};
+export const TWELVE_DATA_MAX_CANDLES = 5000;
 
 const ASSET_CLASSES: Record<string, AssetClass> = {
   "Physical Currency": "forex",
@@ -50,14 +40,14 @@ function upstreamError(body: unknown, symbol: string): MarketDataError {
 
 export async function fetchTwelveDataCandles(
   symbol: string,
-  timeframe: Timeframe,
+  interval: string,
   endTime: number | undefined,
   limit: number,
 ): Promise<Candle[]> {
   const params = new URLSearchParams({
     symbol,
-    interval: INTERVALS[timeframe],
-    outputsize: String(Math.min(limit, 5000)),
+    interval,
+    outputsize: String(Math.min(limit, TWELVE_DATA_MAX_CANDLES)),
     timezone: "UTC",
     order: "asc",
     apikey: getServerEnv().TWELVE_DATA_API_KEY,

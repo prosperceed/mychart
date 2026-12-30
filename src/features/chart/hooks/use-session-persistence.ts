@@ -27,6 +27,7 @@ export function useSessionPersistence(): boolean {
         useChartStore.getState().applySettings(session.settings);
         useWorkspaceStore.getState().setWatchlist(session.watchlist);
         useAppearanceStore.getState().setAppearance(session.appearance);
+        useWorkspaceStore.getState().setFavouriteTimeframes(session.favouriteTimeframes);
       })
       .catch(reportSaveError)
       .finally(() => {
@@ -48,6 +49,7 @@ export function useSessionPersistence(): boolean {
             settings: selectSettings(useChartStore.getState()),
             watchlist: useWorkspaceStore.getState().watchlist,
             appearance: useAppearanceStore.getState().appearance,
+            favouriteTimeframes: useWorkspaceStore.getState().favouriteTimeframes,
           })
           .catch(reportSaveError);
       }, SAVE_DELAY_MS);
@@ -55,7 +57,7 @@ export function useSessionPersistence(): boolean {
     const unsubscribeChart = useChartStore.subscribe(save);
     const unsubscribeAppearance = useAppearanceStore.subscribe(save);
     const unsubscribeWorkspace = useWorkspaceStore.subscribe((state, previous) => {
-      if (state.watchlist !== previous.watchlist) save();
+      if (state.watchlist !== previous.watchlist || state.favouriteTimeframes !== previous.favouriteTimeframes) save();
     });
     return () => {
       clearTimeout(timer);

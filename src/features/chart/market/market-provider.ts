@@ -1,7 +1,9 @@
 import type { MarketDataProvider } from "../types/market";
 import { requestCandles } from "./api-client";
 import { gateCandleStream } from "./gate-stream";
-import { GATE_INTERVALS, toGatePair } from "./gate-symbols";
+import { toGatePair } from "./gate-symbols";
+import { LiveResampler } from "./resample";
+import { resolveTimeframe } from "./timeframes";
 
 const POLL_INTERVAL_MS = 30_000;
 
@@ -9,12 +11,12 @@ export function createMarketDataProvider(): MarketDataProvider {
   return {
     id: "mychart-composite",
     getCandles: requestCandles,
-    subscribe(request, onCandle) {
+    subscribe(request, onCandle, last) {
       if (request.source === "gateio") {
-        return gateCandleStream.subscribe(
-          GATE_INTERVALS[request.timeframe],
-          toGatePair(request.symbol),
-          onCandle,
+        const resolved = resolveTimeframe("gateio", request.timeframe);
+        const resampler = resolved.mode ? new LiveResampler(resolved.mode, resolved.factor, last ?? null) : null;
+        return gateCandleStream.subscribe(resolved.interval, toGatePair(request.symbol), (candle) =>
+          onCandle(resampler ? resampler.push(candle) : candle),
         );
       }
 

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { DEFAULT_WATCHLIST } from "../data/instruments";
-import type { Instrument } from "../types/market";
+import { DEFAULT_FAVOURITE_TIMEFRAMES } from "../market/timeframes";
+import { TIMEFRAMES, type Instrument, type Timeframe } from "../types/market";
 
 export type SidePanel = "watchlist" | "alerts" | "trades" | "performance" | "assistant";
 export type WorkspaceDialog =
@@ -25,6 +26,9 @@ interface WorkspaceState {
   drawingId: string | null;
   alertDraft: AlertDraft;
   watchlist: Instrument[];
+  favouriteTimeframes: Timeframe[];
+  toggleFavouriteTimeframe: (timeframe: Timeframe) => void;
+  setFavouriteTimeframes: (timeframes: Timeframe[]) => void;
   notice: string | null;
   setNotice: (notice: string | null) => void;
   togglePanel: (panel: SidePanel) => void;
@@ -46,6 +50,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   drawingId: null,
   alertDraft: {},
   watchlist: DEFAULT_WATCHLIST,
+  favouriteTimeframes: DEFAULT_FAVOURITE_TIMEFRAMES,
+  toggleFavouriteTimeframe: (timeframe) =>
+    set((state) => {
+      const next = state.favouriteTimeframes.includes(timeframe)
+        ? state.favouriteTimeframes.filter((item) => item !== timeframe)
+        : [...state.favouriteTimeframes, timeframe];
+      return { favouriteTimeframes: TIMEFRAMES.filter((item) => next.includes(item)) };
+    }),
+  setFavouriteTimeframes: (favouriteTimeframes) => set({ favouriteTimeframes }),
   notice: null,
   setNotice: (notice) => set({ notice }),
   togglePanel: (panel) => set((state) => ({ panel: state.panel === panel ? null : panel })),

@@ -9,18 +9,10 @@ import type {
   Quote,
   Timeframe,
 } from "../types/market";
-import { fetchGateCandles, fetchGateInstruments, fetchGateQuote } from "./gateio-source";
+import { fetchCandles } from "./candle-source";
+import { fetchGateInstruments, fetchGateQuote } from "./gateio-source";
 import { capture, type MarketResult } from "./market-error";
-import {
-  fetchTwelveDataCandles,
-  fetchTwelveDataQuote,
-  searchTwelveData,
-} from "./twelvedata-source";
-
-const CANDLE_FETCHERS = {
-  gateio: fetchGateCandles,
-  twelvedata: fetchTwelveDataCandles,
-} satisfies Record<MarketSourceId, unknown>;
+import { fetchTwelveDataQuote, searchTwelveData } from "./twelvedata-source";
 
 export async function getHistoricalCandles(
   source: MarketSourceId,
@@ -30,7 +22,7 @@ export async function getHistoricalCandles(
   limit: number,
 ): Promise<MarketResult<Candle[]>> {
   "use cache";
-  const result = await capture(() => CANDLE_FETCHERS[source](symbol, timeframe, endTime, limit));
+  const result = await capture(() => fetchCandles(source, symbol, timeframe, endTime, limit));
   if (result.ok) cacheLife("days");
   else cacheLife("seconds");
   return result;
@@ -43,7 +35,7 @@ export async function getLatestCandles(
   limit: number,
 ): Promise<MarketResult<Candle[]>> {
   "use cache";
-  const result = await capture(() => CANDLE_FETCHERS[source](symbol, timeframe, undefined, limit));
+  const result = await capture(() => fetchCandles(source, symbol, timeframe, undefined, limit));
   if (!result.ok) cacheLife("seconds");
   else if (source === "gateio") cacheLife({ stale: 5, revalidate: 5, expire: 30 });
   else cacheLife({ stale: 20, revalidate: 20, expire: 60 });

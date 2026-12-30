@@ -10,7 +10,9 @@ export interface Box {
   height: number;
 }
 
-const TEXT_GAP = 6;
+const TEXT_GAP = 8;
+const TEXT_INSET = 14;
+const TEXT_PAD = 6;
 
 export function extendLine(a: Pt, b: Pt, box: Box, left: boolean, right: boolean): [Pt, Pt] {
   const dx = b.x - a.x;
@@ -52,16 +54,38 @@ export function lineTextAnchor(
 ): TextAnchor {
   const [start, end] = a.x <= b.x ? [a, b] : [b, a];
   const angle = Math.atan2(end.y - start.y, end.x - start.x);
-  const t = align === "left" ? 0 : align === "center" ? 0.5 : 1;
-  const base = { x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t };
+  const length = Math.hypot(end.x - start.x, end.y - start.y);
+  const inset = Math.min(TEXT_INSET, length / 4);
+  const along = align === "left" ? inset : align === "center" ? length / 2 : length - inset;
   const offset = vertical === "top" ? -TEXT_GAP : vertical === "bottom" ? TEXT_GAP : 0;
   return {
-    x: base.x - Math.sin(angle) * offset,
-    y: base.y + Math.cos(angle) * offset,
+    x: start.x + Math.cos(angle) * along - Math.sin(angle) * offset,
+    y: start.y + Math.sin(angle) * along + Math.cos(angle) * offset,
     align,
     baseline: BASELINES[vertical],
     angle,
   };
+}
+
+export function splitAroundText(lineStart: Pt, lineEnd: Pt, anchor: TextAnchor, textWidth: number): Pt[][] {
+  const dx = lineEnd.x - lineStart.x;
+  const dy = lineEnd.y - lineStart.y;
+  const length = Math.hypot(dx, dy);
+  if (length === 0) return [[lineStart, lineEnd]];
+  const ux = dx / length;
+  const uy = dy / length;
+  const startOffset = anchor.align === "left" ? 0 : anchor.align === "center" ? -textWidth / 2 : -textWidth;
+  const ends = [startOffset - TEXT_PAD, startOffset + textWidth + TEXT_PAD].map((d) => ({
+    x: anchor.x + Math.cos(anchor.angle) * d,
+    y: anchor.y + Math.sin(anchor.angle) * d,
+  }));
+  const project = (p: Pt) => (p.x - lineStart.x) * ux + (p.y - lineStart.y) * uy;
+  const [gapStart, gapEnd] = ends.map(project).sort((m, n) => m - n);
+  const at = (s: number): Pt => ({ x: lineStart.x + ux * s, y: lineStart.y + uy * s });
+  const segments: Pt[][] = [];
+  if (gapStart > 0) segments.push([lineStart, at(Math.min(gapStart, length))]);
+  if (gapEnd < length) segments.push([at(Math.max(gapEnd, 0)), lineEnd]);
+  return segments;
 }
 
 export function boxTextAnchor(

@@ -5,6 +5,7 @@ import type { EngineEvents } from "./engine-events";
 import { OVERLAY_NAMES } from "./klinechart-overlays";
 import { defaultPositionPoints } from "./overlays/position-overlays";
 import { fixedPoints, toDrawing, toPoints } from "./drawing-records";
+import { emphasisHandlers } from "./overlay-emphasis";
 import { overlayStyles, readExtend } from "./overlays/style";
 
 const GROUP = "drawings";
@@ -80,7 +81,9 @@ export class DrawingController {
   update(id: string, style: DrawingStyle) {
     const tool = this.find(id)?.tool;
     if (!tool) return;
-    this.chart.overrideOverlay({ id, extendData: { tool, style }, styles: overlayStyles(style) });
+    const current = this.chart.getOverlays({ id })[0];
+    const extend = current ? readExtend(current) : {};
+    this.chart.overrideOverlay({ id, extendData: { ...extend, tool, style }, styles: overlayStyles(style) });
     this.changed();
   }
 
@@ -89,13 +92,9 @@ export class DrawingController {
     this.changed();
   }
 
-  remove(id: string) {
-    this.chart.removeOverlay({ id });
-  }
+  remove(id: string) { this.chart.removeOverlay({ id }); }
 
-  setVisible(visible: boolean) {
-    this.chart.overrideOverlay({ groupId: GROUP, visible });
-  }
+  setVisible(visible: boolean) { this.chart.overrideOverlay({ groupId: GROUP, visible }); }
 
   setLocked(locked: boolean) {
     this.locked = locked;
@@ -121,8 +120,7 @@ export class DrawingController {
       onDrawEnd: (event) => this.finish(event),
       onPressedMoveEnd: () => this.changed(),
       onRemoved: () => this.changed(),
-      onSelected: ({ overlay }) => this.events.emit("drawingSelect", this.find(overlay.id)),
-      onDeselected: () => this.events.emit("drawingSelect", null),
+      ...emphasisHandlers(this.chart, (id) => this.events.emit("drawingSelect", id ? this.find(id) : null)),
       onDoubleClick: ({ overlay }) => {
         const drawing = this.find(overlay.id);
         if (drawing) this.events.emit("drawingSettings", drawing);

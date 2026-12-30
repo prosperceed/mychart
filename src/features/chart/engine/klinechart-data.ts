@@ -1,4 +1,4 @@
-import type { Chart, DataLoader, KLineData, Period } from "klinecharts";
+import type { Chart, DataLoader, KLineData } from "klinecharts";
 import { heikinAshi } from "../indicators/formulas";
 import type { ChartType } from "../types/engine";
 import type {
@@ -9,20 +9,9 @@ import type {
   Unsubscribe,
 } from "../types/market";
 import type { EngineEvents } from "./engine-events";
+import { PERIODS } from "./klinechart-periods";
 
 const PAGE_SIZE = 500;
-
-const PERIODS: Record<Timeframe, Period> = {
-  "1m": { type: "minute", span: 1 },
-  "5m": { type: "minute", span: 5 },
-  "15m": { type: "minute", span: 15 },
-  "30m": { type: "minute", span: 30 },
-  "1h": { type: "hour", span: 1 },
-  "4h": { type: "hour", span: 4 },
-  "1d": { type: "day", span: 1 },
-  "1w": { type: "week", span: 1 },
-  "1M": { type: "month", span: 1 },
-};
 
 const toKLine = (candle: Candle): KLineData => ({ ...candle, timestamp: candle.time });
 
@@ -138,6 +127,7 @@ export class DataController {
           if (presented) callback(presented);
           this.emitLast();
         },
+        this.raw.at(-1) ?? null,
       );
     },
     unsubscribeBar: () => {

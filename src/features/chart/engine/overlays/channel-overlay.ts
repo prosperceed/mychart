@@ -1,6 +1,6 @@
 import type { OverlayTemplate } from "klinecharts";
 import { extendLine, type Pt } from "./geometry";
-import { compact, fillFigure, lineText, readStyle } from "./style";
+import { compact, fillFigure, lineWithText, readStyle } from "./style";
 
 function offsetOf(a: Pt, b: Pt, c: Pt): Pt {
   if (a.x === b.x) return { x: c.x - a.x, y: 0 };
@@ -33,7 +33,7 @@ export const channelOverlay: OverlayTemplate = {
     const median = extend(shift(a, offset, 0.5), shift(b, offset, 0.5));
     return compact([
       fillFigure([first[0], first[1], second[1], second[0]], style),
-      { type: "line", attrs: { coordinates: first } },
+      ...lineWithText(first[0], first[1], a, b, style),
       { type: "line", attrs: { coordinates: second } },
       {
         type: "line",
@@ -41,7 +41,6 @@ export const channelOverlay: OverlayTemplate = {
         attrs: { coordinates: median },
         styles: { style: "dashed", dashedValue: [4, 4], size: 1 },
       },
-      ...lineText(a, b, style),
     ]);
   },
 };

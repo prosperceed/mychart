@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { INSTRUMENTS } from "../data/instruments";
 import { DEFAULT_SETTINGS } from "../store/chart-store";
+import { DEFAULT_FAVOURITE_TIMEFRAMES } from "../market/timeframes";
 import { DEFAULT_APPEARANCE } from "../types/appearance";
 import { DEFAULT_DRAWING_STYLE, type Drawing } from "../types/engine";
 import { createLocalChartStorage } from "./local-chart-storage";
@@ -65,7 +66,7 @@ describe("local chart storage", () => {
 
   it("round-trips the session", async () => {
     const storage = createLocalChartStorage("alice");
-    const session = { settings: DEFAULT_SETTINGS, watchlist: INSTRUMENTS.slice(0, 3), appearance: DEFAULT_APPEARANCE };
+    const session = { settings: DEFAULT_SETTINGS, watchlist: INSTRUMENTS.slice(0, 3), appearance: DEFAULT_APPEARANCE, favouriteTimeframes: DEFAULT_FAVOURITE_TIMEFRAMES };
     await storage.saveSession(session);
     expect(await storage.loadSession()).toEqual(session);
   });
@@ -77,6 +78,7 @@ describe("local chart storage", () => {
     );
     const session = await createLocalChartStorage("alice").loadSession();
     expect(session?.appearance).toEqual(DEFAULT_APPEARANCE);
+    expect(session?.favouriteTimeframes).toEqual(DEFAULT_FAVOURITE_TIMEFRAMES);
   });
 
   it("replaces a layout saved again under the same name", async () => {

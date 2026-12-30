@@ -4,22 +4,24 @@ import {
   gatePairsSchema,
   gateTickerSchema,
 } from "../schemas/upstream.schema";
-import { GATE_INTERVALS, toGatePair } from "../market/gate-symbols";
-import type { Candle, Instrument, Quote, Timeframe } from "../types/market";
+import { toGatePair } from "../market/gate-symbols";
+import type { Candle, Instrument, Quote } from "../types/market";
 import { fetchJson, MarketDataError } from "./market-error";
 
 const BASE_URL = "https://api.gateio.ws/api/v4/spot";
 const MAX_LIMIT = 1000;
 
+export const GATE_MAX_CANDLES = MAX_LIMIT;
+
 export async function fetchGateCandles(
   symbol: string,
-  timeframe: Timeframe,
+  interval: string,
   endTime: number | undefined,
   limit: number,
 ): Promise<Candle[]> {
   const params = new URLSearchParams({
     currency_pair: toGatePair(symbol),
-    interval: GATE_INTERVALS[timeframe],
+    interval,
     limit: String(Math.min(limit, MAX_LIMIT)),
   });
   if (endTime !== undefined) {

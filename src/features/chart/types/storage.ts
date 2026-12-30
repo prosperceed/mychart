@@ -2,12 +2,13 @@ import type { ChartSettings } from "../store/chart-store";
 import type { PriceAlert } from "./alert";
 import type { ChartAppearance } from "./appearance";
 import type { Drawing } from "./engine";
-import type { Instrument } from "./market";
+import type { Instrument, Timeframe } from "./market";
 
 export interface WorkspaceSession {
   settings: ChartSettings;
   watchlist: Instrument[];
   appearance: ChartAppearance;
+  favouriteTimeframes: Timeframe[];
 }
 
 export interface SavedLayout {
