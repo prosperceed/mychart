@@ -9,7 +9,8 @@ export interface ChatTurn {
   content: string;
 }
 
-const HISTORY = 12;
+export const REMEMBERED_QUESTIONS = 6;
+const HISTORY = REMEMBERED_QUESTIONS * 2;
 
 export function useAssistantChat() {
   const [turns, setTurns] = useState<ChatTurn[]>([]);

@@ -1,14 +1,12 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { ThinkingIndicator } from "./thinking-indicator";
 
 export function WritingState({ label }: { label: string }) {
   return (
-    <div role="status" className="space-y-2 rounded-xl bg-surface-subtle px-3.5 py-3">
-      <p className="text-[0.75rem] text-fg-muted">{label}</p>
-      {[92, 78, 85].map((width) => (
-        <span key={width} className="block h-2 rounded-full bg-border motion-safe:animate-pulse" style={{ width: `${width}%` }} aria-hidden="true" />
-      ))}
+    <div className="rounded-xl bg-surface-subtle px-3.5 py-3">
+      <ThinkingIndicator label={label} state="composing" />
     </div>
   );
 }

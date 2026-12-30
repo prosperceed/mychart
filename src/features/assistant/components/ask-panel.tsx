@@ -1,87 +1,52 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
+import { useEffect, useMemo, useRef } from "react";
 import type { TradeResult } from "@/features/analytics/metrics/trade-result";
-import { cn } from "@/lib/utils";
 import { buildFactSheet } from "../evidence/build";
-import { useAssistantChat } from "../hooks/use-assistant-chat";
+import { REMEMBERED_QUESTIONS, useAssistantChat } from "../hooks/use-assistant-chat";
+import { ChatComposer } from "./chat-composer";
+import { ChatEmpty } from "./chat-empty";
+import { ChatMessage } from "./chat-message";
 
-const STARTERS = ["Which symbols cost me the most?", "Do I trade differently after a loss?", "Which hours of the day work best for me?", "How did my last ten trades go?"];
+const STICK_PX = 80;
 
 export function AskPanel({ scope }: { scope: { results: TradeResult[]; currency: string; timezone: string; now: number } }) {
   const facts = useMemo(() => buildFactSheet(scope), [scope]);
   const { turns, pending, error, ask, stop, reset } = useAssistantChat();
-  const [draft, setDraft] = useState("");
-  const send = (question: string) => {
-    if (!question.trim() || pending) return;
-    setDraft("");
-    void ask(question, facts);
-  };
+  const scroller = useRef<HTMLDivElement>(null);
+  const send = (question: string) => void ask(question, facts);
+
+  useEffect(() => {
+    const element = scroller.current;
+    if (element && element.scrollHeight - element.scrollTop - element.clientHeight < STICK_PX * 4) {
+      element.scrollTo({ top: element.scrollHeight });
+    }
+  }, [turns]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
-        {turns.length === 0 ? (
-          <div className="space-y-2">
-            <p className="text-[0.75rem] leading-relaxed text-fg-muted">Ask about your own trades. Answers use only the numbers Mychart has measured.</p>
-            {STARTERS.map((starter) => (
-              <button key={starter} type="button" onClick={() => send(starter)} className="block w-full rounded-lg border border-border px-3 py-2 text-left text-[0.75rem] transition-colors hover:bg-surface-subtle">
-                {starter}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {turns.map((turn, index) => (
-          <p
-            key={index}
-            className={cn(
-              "rounded-xl px-3 py-2 text-[0.8125rem] leading-relaxed whitespace-pre-wrap",
-              turn.role === "user" ? "ml-6 bg-accent-tint" : "mr-2 bg-surface-subtle text-fg",
-            )}
-          >
-            {turn.content || (pending && index === turns.length - 1 ? "Looking at your trades…" : "")}
-          </p>
-        ))}
-        {error ? <p role="alert" className="text-[0.75rem] text-danger">{error}</p> : null}
-      </div>
-      <form
-        className="space-y-2 border-t border-border px-4 py-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          send(draft);
-        }}
-      >
-        <textarea
-          aria-label="Your question"
-          value={draft}
-          maxLength={2000}
-          rows={2}
-          placeholder="Ask about your trading history"
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              send(draft);
-            }
-          }}
-          className="w-full resize-none rounded-lg border border-border-strong bg-surface-subtle px-2.5 py-2 text-[0.8125rem] outline-none focus:border-accent"
-        />
-        <div className="flex justify-between gap-2">
-          <Button type="button" size="sm" variant="ghost" onClick={reset} disabled={turns.length === 0}>
-            Clear
-          </Button>
-          {pending ? (
-            <Button type="button" size="sm" variant="outline" onClick={stop}>
-              Stop
-            </Button>
-          ) : (
-            <Button type="submit" size="sm" disabled={!draft.trim()}>
-              Ask
-            </Button>
-          )}
+      {turns.length ? (
+        <div className="flex h-9 shrink-0 items-center justify-between border-b border-border px-4">
+          <span className="text-[0.6875rem] text-fg-subtle">Remembers your last {REMEMBERED_QUESTIONS} questions</span>
+          <button type="button" onClick={reset} className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[0.6875rem] text-fg-muted transition-colors hover:bg-surface-subtle hover:text-fg">
+            <ArrowPathIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            New chat
+          </button>
         </div>
-      </form>
+      ) : null}
+      <div ref={scroller} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4" aria-live="polite">
+        {turns.length === 0 ? <ChatEmpty onPick={send} /> : null}
+        {turns.map((turn, index) => (
+          <ChatMessage key={index} turn={turn} live={pending && index === turns.length - 1} />
+        ))}
+        {error ? (
+          <p role="alert" className="rounded-xl border border-danger/30 bg-danger-tint px-3 py-2 text-[0.75rem] leading-relaxed text-danger">
+            {error}
+          </p>
+        ) : null}
+      </div>
+      <ChatComposer pending={pending} onSend={send} onStop={stop} />
     </div>
   );
 }

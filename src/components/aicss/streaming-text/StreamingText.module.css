@@ -1,0 +1,5 @@
+.prose { max-width: 100%; font-size: 13px; line-height: 19px; color: var(--fg); overflow-wrap: anywhere; white-space: pre-wrap; }
+.caret { display: inline-block; width: 7px; height: 1.05em; margin-left: 2px; background: var(--fg); vertical-align: text-bottom; animation: caret-blink 1s step-end infinite; }
+.caretSteady { animation: none; opacity: 1; }
+@keyframes caret-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }

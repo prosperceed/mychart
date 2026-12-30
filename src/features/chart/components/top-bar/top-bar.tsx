@@ -30,7 +30,7 @@ export function TopBar({ actions, displayName }: { actions: ChartActions; displa
   const canRedo = useDrawingStore((state) => state.future.length > 0);
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-border bg-surface px-2">
+    <header className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-border bg-surface px-2 [scrollbar-width:none]">
       <Link
         href="/"
         aria-label="Mychart homepage"
