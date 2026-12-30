@@ -34,6 +34,9 @@ export function useChartActions() {
       cancel() {
         drawings().setActiveTool(null);
       },
+      finishDrawing() {
+        return engine?.finishDrawing() ?? false;
+      },
       zoom(direction: "in" | "out") {
         engine?.zoom(direction);
       },

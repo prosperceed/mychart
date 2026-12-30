@@ -28,7 +28,7 @@ export function DrawingSettingsDialog() {
   }
 
   const caps = TOOL_CAPABILITIES[drawing.tool];
-  const hasStyle = caps.line || caps.extend || caps.fill;
+  const hasStyle = caps.line || caps.extend || caps.ends || caps.fill || caps.position;
   const first = hasStyle ? "style" : caps.text ? "text" : "coordinates";
 
   return (

@@ -42,7 +42,10 @@ export class KLineChartEngine implements ChartEngine {
   private pricePrecision = 2;
   private appearance: ChartAppearance = DEFAULT_APPEARANCE;
 
-  constructor(container: HTMLElement, theme: EngineTheme) {
+  constructor(
+    private readonly container: HTMLElement,
+    theme: EngineTheme,
+  ) {
     registerChartIndicators();
     registerChartOverlays();
     this.theme = theme;
@@ -61,6 +64,7 @@ export class KLineChartEngine implements ChartEngine {
     });
     this.observer = new ResizeObserver(() => chart.resize());
     this.observer.observe(container);
+    container.addEventListener("dblclick", this.onDoubleClick);
   }
 
   load(instrument: Instrument, timeframe: Timeframe, provider: MarketDataProvider) {
@@ -99,15 +103,15 @@ export class KLineChartEngine implements ChartEngine {
     this.indicators = indicators;
   }
 
-  setPriceScale(mode: PriceScaleMode) {
-    applyPriceScale(this.chart, mode);
-  }
+  setPriceScale(mode: PriceScaleMode) { applyPriceScale(this.chart, mode); }
 
   setTimezone(timezone: string) { this.chart.setTimezone(timezone); }
 
   startDrawing(tool: DrawingTool, style: DrawingStyle) { this.drawings.start(tool, style); }
 
   cancelDrawing() { this.drawings.cancel(); }
+
+  finishDrawing() { return this.drawings.finishPending(); }
 
   setMagnet(mode: MagnetMode) { this.drawings.setMagnet(mode); }
 
@@ -125,9 +129,7 @@ export class KLineChartEngine implements ChartEngine {
 
   setDrawingsLocked(locked: boolean) { this.drawings.setLocked(locked); }
 
-  zoom(direction: "in" | "out") {
-    this.chart.zoomAtCoordinate(direction === "in" ? 1.25 : 0.8, undefined, 160);
-  }
+  zoom(direction: "in" | "out") { this.chart.zoomAtCoordinate(direction === "in" ? 1.25 : 0.8, undefined, 160); }
 
   resetView() {
     this.chart.setBarSpace(8);
@@ -142,11 +144,12 @@ export class KLineChartEngine implements ChartEngine {
 
   resize() { this.chart.resize(); }
 
-  on<K extends keyof ChartEngineEvents>(event: K, listener: EngineListener<K>) {
-    return this.events.on(event, listener);
-  }
+  on<K extends keyof ChartEngineEvents>(event: K, listener: EngineListener<K>) { return this.events.on(event, listener); }
+
+  private readonly onDoubleClick = () => requestAnimationFrame(() => this.drawings.finishPending());
 
   destroy() {
+    this.container.removeEventListener("dblclick", this.onDoubleClick);
     this.observer.disconnect();
     this.data.destroy();
     this.events.clear();

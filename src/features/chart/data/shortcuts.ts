@@ -44,6 +44,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["Alt", "Shift", "R"], label: "Rectangle" },
       { keys: ["Alt", "L"], label: "Long position" },
       { keys: ["Alt", "Shift", "S"], label: "Short position" },
+      { keys: ["Enter"], label: "Finish a path or polyline" },
       { keys: ["Esc"], label: "Cancel drawing" },
       { keys: ["Delete"], label: "Remove selected drawing" },
       { keys: ["Double-click"], label: "Drawing settings" },

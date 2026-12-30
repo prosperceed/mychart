@@ -23,7 +23,18 @@ export const DRAWING_TOOLS = [
   "arrow",
   "parallel_channel",
   "rectangle",
+  "rotated_rectangle",
+  "circle",
+  "ellipse",
+  "triangle",
+  "path",
+  "polyline",
+  "arc",
+  "curve",
   "brush",
+  "highlighter",
+  "arrow_mark_up",
+  "arrow_mark_down",
   "fib_retracement",
   "fib_extension",
   "price_range",
@@ -54,11 +65,15 @@ export interface DrawingStyle {
   lineStyle: LineStyle;
   extendLeft: boolean;
   extendRight: boolean;
+  arrowStart: boolean;
+  arrowEnd: boolean;
   fill: boolean;
   fillColor: string;
   fillOpacity: number;
   gradient: boolean;
   gradientColor: string;
+  targetColor: string;
+  stopColor: string;
   text: string;
   textColor: string;
   fontSize: number;
@@ -74,11 +89,15 @@ export const DEFAULT_DRAWING_STYLE: DrawingStyle = {
   lineStyle: "solid",
   extendLeft: false,
   extendRight: false,
+  arrowStart: false,
+  arrowEnd: false,
   fill: true,
   fillColor: "#63b56c",
   fillOpacity: 0.15,
   gradient: false,
   gradientColor: "#5b8def",
+  targetColor: "#26a69a",
+  stopColor: "#ef5350",
   text: "",
   textColor: "#63b56c",
   fontSize: 13,
@@ -131,6 +150,7 @@ export interface ChartEngine {
   setTimezone(timezone: string): void;
   startDrawing(tool: DrawingTool, style: DrawingStyle): void;
   cancelDrawing(): void;
+  finishDrawing(): boolean;
   setMagnet(mode: MagnetMode): void;
   getDrawings(): Drawing[];
   setDrawings(drawings: Drawing[]): void;

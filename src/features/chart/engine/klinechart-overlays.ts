@@ -5,7 +5,23 @@ import { channelOverlay } from "./overlays/channel-overlay";
 import { fibExtensionOverlay, fibRetracementOverlay } from "./overlays/fib-overlays";
 import { registerChartFigures } from "./overlays/figures";
 import {
-  arrowOverlay,
+  arcOverlay,
+  curveOverlay,
+  pathOverlay,
+} from "./overlays/open-shape-overlays";
+import {
+  circleOverlay,
+  ellipseOverlay,
+  polylineOverlay,
+  rotatedRectangleOverlay,
+  triangleOverlay,
+} from "./overlays/closed-shape-overlays";
+import {
+  arrowMarkDownOverlay,
+  arrowMarkUpOverlay,
+  highlighterOverlay,
+} from "./overlays/marker-overlays";
+import {
   horizontalLineOverlay,
   horizontalRayOverlay,
   lineOverlay,
@@ -22,10 +38,21 @@ export const OVERLAY_NAMES: Record<DrawingTool, string> = {
   horizontal_line: "mcHorizontalLine",
   horizontal_ray: "mcHorizontalRay",
   vertical_line: "mcVerticalLine",
-  arrow: "mcArrow",
+  arrow: "mcLine",
   parallel_channel: "mcChannel",
   rectangle: "mcRectangle",
+  rotated_rectangle: "mcRotatedRectangle",
+  circle: "mcCircle",
+  ellipse: "mcEllipse",
+  triangle: "mcTriangle",
+  path: "mcPath",
+  polyline: "mcPolyline",
+  arc: "mcArc",
+  curve: "mcCurve",
   brush: "brush",
+  highlighter: "mcHighlighter",
+  arrow_mark_up: "mcArrowMarkUp",
+  arrow_mark_down: "mcArrowMarkDown",
   fib_retracement: "mcFibRetracement",
   fib_extension: "mcFibExtension",
   price_range: "mcPriceRange",
@@ -43,12 +70,22 @@ export function registerChartOverlays() {
   registerChartFigures();
   [
     lineOverlay,
-    arrowOverlay,
     horizontalLineOverlay,
     horizontalRayOverlay,
     verticalLineOverlay,
     channelOverlay,
     rectangleOverlay,
+    rotatedRectangleOverlay,
+    circleOverlay,
+    ellipseOverlay,
+    triangleOverlay,
+    polylineOverlay,
+    pathOverlay,
+    curveOverlay,
+    arcOverlay,
+    highlighterOverlay,
+    arrowMarkUpOverlay,
+    arrowMarkDownOverlay,
     textOverlay,
     fibRetracementOverlay,
     fibExtensionOverlay,

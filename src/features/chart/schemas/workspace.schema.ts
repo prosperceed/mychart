@@ -99,11 +99,15 @@ export const drawingStyleSchema = z.preprocess(
     lineStyle: z.enum(["solid", "dashed", "dotted"]).default(d.lineStyle),
     extendLeft: z.boolean().default(d.extendLeft),
     extendRight: z.boolean().default(d.extendRight),
+    arrowStart: z.boolean().default(d.arrowStart),
+    arrowEnd: z.boolean().default(d.arrowEnd),
     fill: z.boolean().default(d.fill),
     fillColor: hex.default(d.fillColor),
     fillOpacity: z.number().min(0).max(1).default(d.fillOpacity),
     gradient: z.boolean().default(d.gradient),
     gradientColor: hex.default(d.gradientColor),
+    targetColor: hex.default(d.targetColor),
+    stopColor: hex.default(d.stopColor),
     text: z.string().max(500).default(d.text),
     textColor: hex.default(d.textColor),
     fontSize: z.number().min(8).max(48).default(d.fontSize),
@@ -114,14 +118,21 @@ export const drawingStyleSchema = z.preprocess(
   }),
 );
 
-export const drawingSchema = z.object({
+const keepLegacyArrowHead = (value: unknown) => {
+  if (typeof value !== "object" || value === null || !("tool" in value) || value.tool !== "arrow") return value;
+  const style = "style" in value ? value.style : null;
+  if (typeof style !== "object" || style === null || "arrowEnd" in style) return value;
+  return { ...value, style: { ...style, arrowEnd: true } };
+};
+
+export const drawingSchema = z.preprocess(keepLegacyArrowHead, z.object({
   id: z.string().min(1).max(64),
   tool: z.enum(DRAWING_TOOLS),
   points: z
     .array(z.object({ time: z.number().finite(), price: z.number().finite() }))
     .max(2000),
   style: drawingStyleSchema,
-});
+}));
 
 export const drawingsSchema = z.array(drawingSchema).max(500);
 

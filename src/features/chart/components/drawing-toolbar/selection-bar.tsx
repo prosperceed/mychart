@@ -40,6 +40,26 @@ export function SelectionBar({ actions }: { actions: ChartActions }) {
           </ToolbarButton>
         </>
       ) : null}
+      {caps.position ? (
+        <>
+          <span className="pl-1 text-[0.6875rem] font-medium text-fg-subtle">TP</span>
+          <ColorField
+            label="Take profit colour"
+            value={style.targetColor}
+            onChange={(targetColor) => update({ targetColor })}
+            opacity={style.fill ? style.fillOpacity : 0}
+            onOpacityChange={(fillOpacity) => update({ fillOpacity, fill: fillOpacity > 0 })}
+          />
+          <span className="pl-1 text-[0.6875rem] font-medium text-fg-subtle">SL</span>
+          <ColorField
+            label="Stop loss colour"
+            value={style.stopColor}
+            onChange={(stopColor) => update({ stopColor })}
+            opacity={style.fill ? style.fillOpacity : 0}
+            onOpacityChange={(fillOpacity) => update({ fillOpacity, fill: fillOpacity > 0 })}
+          />
+        </>
+      ) : null}
       {caps.fill ? (
         <ColorField
           label="Background"

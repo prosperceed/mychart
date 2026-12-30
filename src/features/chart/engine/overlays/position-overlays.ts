@@ -1,6 +1,6 @@
 import type { Chart, Coordinate, Overlay, OverlayTemplate, Point } from "klinecharts";
-import { CHART_COLORS } from "../klinechart-theme";
 import { boxFigure, fillOpacityOf, formatPercent, formatPrice, labelFigure } from "./shared";
+import { readStyle } from "./style";
 
 const DEFAULT_WIDTH_PX = 140;
 const DEFAULT_RISK_PX = 40;
@@ -25,16 +25,18 @@ function createPositionOverlay(name: string, side: "long" | "short"): OverlayTem
       const ratio = risk === 0 ? "—" : (reward / risk).toFixed(2);
       const pct = (value: number) => formatPercent(((value - entry) / entry) * 100 * (side === "long" ? 1 : -1));
       const midX = (pEntry.x + right) / 2;
+      const { targetColor, stopColor } = readStyle(overlay);
+      const opacity = fillOpacityOf(overlay);
       return [
-        boxFigure(pEntry.x, pEntry.y, right, pTarget.y, CHART_COLORS.up, fillOpacityOf(overlay)),
-        boxFigure(pEntry.x, pEntry.y, right, pStop.y, CHART_COLORS.down, fillOpacityOf(overlay)),
+        boxFigure(pEntry.x, pEntry.y, right, pTarget.y, targetColor, opacity),
+        boxFigure(pEntry.x, pEntry.y, right, pStop.y, stopColor, opacity),
         {
           type: "line",
           attrs: { coordinates: [{ x: pEntry.x, y: pEntry.y }, { x: right, y: pEntry.y }] },
           styles: { color: "rgba(128,128,128,0.8)" },
         },
-        labelFigure(midX, pTarget.y + (pTarget.y < pEntry.y ? -12 : 12), `Target ${formatPrice(chart, target)} (${pct(target)})`, CHART_COLORS.up),
-        labelFigure(midX, pStop.y + (pStop.y < pEntry.y ? -12 : 12), `Stop ${formatPrice(chart, stop)} (${pct(stop)})`, CHART_COLORS.down),
+        labelFigure(midX, pTarget.y + (pTarget.y < pEntry.y ? -12 : 12), `Target ${formatPrice(chart, target)} (${pct(target)})`, targetColor),
+        labelFigure(midX, pStop.y + (pStop.y < pEntry.y ? -12 : 12), `Stop ${formatPrice(chart, stop)} (${pct(stop)})`, stopColor),
         labelFigure(midX, pEntry.y, `${side === "long" ? "Long" : "Short"} · R:R ${ratio}`, "#4c524e"),
       ];
     },

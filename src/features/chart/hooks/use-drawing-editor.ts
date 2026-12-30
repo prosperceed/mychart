@@ -12,6 +12,8 @@ const CARRIED = new Set<string>([
   "fillColor",
   "fillOpacity",
   "gradientColor",
+  "targetColor",
+  "stopColor",
   "textColor",
   "fontSize",
   "bold",

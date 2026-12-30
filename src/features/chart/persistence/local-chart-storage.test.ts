@@ -43,6 +43,15 @@ describe("local chart storage", () => {
     expect(loaded.style.textAlign).toBe(DEFAULT_DRAWING_STYLE.textAlign);
   });
 
+  it("keeps the arrowhead on arrows saved before line ends existed", async () => {
+    memory.set(
+      "mychart:alice:drawings:gateio:BTC/USDT",
+      JSON.stringify([{ ...line, tool: "arrow", style: { color: "#5b8def", lineWidth: 2, dashed: false } }]),
+    );
+    const [loaded] = await createLocalChartStorage("alice").loadDrawings(INSTRUMENTS[0]);
+    expect(loaded.style.arrowEnd).toBe(true);
+  });
+
   it("keeps drawings per symbol", async () => {
     const storage = createLocalChartStorage("alice");
     await storage.saveDrawings(INSTRUMENTS[0], [line]);

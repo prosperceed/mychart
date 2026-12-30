@@ -48,7 +48,7 @@ export function DrawingToolbar({ actions }: { actions: ChartActions }) {
       </ToolbarButton>
 
       {TOOL_GROUPS.map((group) => (
-        <ToolGroup key={group.id} label={group.label} tools={group.tools} />
+        <ToolGroup key={group.id} group={group} />
       ))}
 
       <span className="my-1 h-px w-6 bg-border" aria-hidden="true" />

@@ -1,8 +1,6 @@
 import type { OverlayTemplate } from "klinecharts";
 import { extendLine } from "./geometry";
-import { lineText, readStyle } from "./style";
-
-const ARROW_SIZE = 12;
+import { lineEnds, lineText, readStyle } from "./style";
 
 const base = {
   needDefaultPointFigure: true,
@@ -18,27 +16,10 @@ export const lineOverlay: OverlayTemplate = {
     if (coordinates.length < 2) return [];
     const style = readStyle(overlay);
     const [start, end] = extendLine(coordinates[0], coordinates[1], bounding, style.extendLeft, style.extendRight);
-    return [{ type: "line", attrs: { coordinates: [start, end] } }, ...lineText(coordinates[0], coordinates[1], style)];
-  },
-};
-
-export const arrowOverlay: OverlayTemplate = {
-  ...base,
-  name: "mcArrow",
-  totalStep: 3,
-  createPointFigures: ({ coordinates, overlay }) => {
-    if (coordinates.length < 2) return [];
-    const style = readStyle(overlay);
-    const [from, to] = coordinates;
-    const angle = Math.atan2(to.y - from.y, to.x - from.x);
-    const head = [angle - Math.PI / 7, angle + Math.PI / 7].map((a) => ({
-      x: to.x - (ARROW_SIZE + style.lineWidth) * Math.cos(a),
-      y: to.y - (ARROW_SIZE + style.lineWidth) * Math.sin(a),
-    }));
     return [
-      { type: "line", attrs: { coordinates: [from, to] } },
-      { type: "polygon", attrs: { coordinates: [to, head[0], head[1]] }, styles: { style: "fill", color: style.color } },
-      ...lineText(from, to, style),
+      { type: "line", attrs: { coordinates: [start, end] } },
+      ...lineEnds([coordinates[0], coordinates[1]], style),
+      ...lineText(coordinates[0], coordinates[1], style),
     ];
   },
 };

@@ -84,6 +84,36 @@ export function boxText(a: Pt, b: Pt, style: DrawingStyle): OverlayFigure[] {
   return [textFigure(boxTextAnchor(a, b, style.textAlign, style.textVerticalAlign), style)];
 }
 
+export function arrowHead(from: Pt, tip: Pt, style: DrawingStyle): OverlayFigure {
+  const size = 9 + style.lineWidth * 2;
+  const angle = Math.atan2(tip.y - from.y, tip.x - from.x);
+  const wing = (offset: number) => ({
+    x: tip.x - size * Math.cos(angle + offset),
+    y: tip.y - size * Math.sin(angle + offset),
+  });
+  return {
+    type: "polygon",
+    ignoreEvent: true,
+    attrs: { coordinates: [tip, wing(-Math.PI / 7), wing(Math.PI / 7)] },
+    styles: { style: "fill", color: style.color },
+  };
+}
+
+export function lineEnds(points: Pt[], style: DrawingStyle): OverlayFigure[] {
+  if (points.length < 2) return [];
+  const figures: OverlayFigure[] = [];
+  if (style.arrowStart) figures.push(arrowHead(points[1], points[0], style));
+  if (style.arrowEnd) figures.push(arrowHead(points[points.length - 2], points[points.length - 1], style));
+  return figures;
+}
+
+export function closedShape(corners: Coordinate[], style: DrawingStyle): OverlayFigure[] {
+  return compact([
+    fillFigure(corners, style),
+    { type: "line", attrs: { coordinates: [...corners, corners[0]] } },
+  ]);
+}
+
 export function compact(figures: Array<OverlayFigure | null>): OverlayFigure[] {
   return figures.filter((figure): figure is OverlayFigure => figure !== null);
 }

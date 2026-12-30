@@ -1,9 +1,11 @@
-import type { Chart, Overlay, OverlayEvent, OverlayMode } from "klinecharts";
+import type { Chart, OverlayEvent, OverlayMode } from "klinecharts";
+import { MULTI_POINT_MIN } from "../data/tool-styles";
 import type { Drawing, DrawingPoint, DrawingStyle, DrawingTool, MagnetMode } from "../types/engine";
 import type { EngineEvents } from "./engine-events";
 import { OVERLAY_NAMES } from "./klinechart-overlays";
 import { defaultPositionPoints } from "./overlays/position-overlays";
-import { overlayStyles, readExtend, readStyle } from "./overlays/style";
+import { fixedPoints, toDrawing, toPoints } from "./drawing-records";
+import { overlayStyles, readExtend } from "./overlays/style";
 
 const GROUP = "drawings";
 const MAGNET: Record<MagnetMode, OverlayMode> = {
@@ -12,23 +14,10 @@ const MAGNET: Record<MagnetMode, OverlayMode> = {
   strong: "strong_magnet",
 };
 
-const toPoints = (points: DrawingPoint[]) =>
-  points.map((point) => ({ timestamp: point.time, value: point.price }));
-
-function toDrawing(overlay: Overlay<unknown>): Drawing | null {
-  const { tool } = readExtend(overlay);
-  if (!tool) return null;
-  return {
-    id: overlay.id,
-    tool,
-    style: readStyle(overlay),
-    points: overlay.points.map((point) => ({ time: point.timestamp ?? 0, price: point.value ?? 0 })),
-  };
-}
-
 export class DrawingController {
   private mode: OverlayMode = "normal";
   private pendingId: string | null = null;
+  private pending: { tool: DrawingTool; style: DrawingStyle } | null = null;
   private silent = false;
   private locked = false;
 
@@ -40,11 +29,29 @@ export class DrawingController {
   start(tool: DrawingTool, style: DrawingStyle) {
     this.cancel();
     this.pendingId = this.create(tool, style, crypto.randomUUID(), [], false);
+    this.pending = { tool, style };
+  }
+
+  finishPending(): boolean {
+    const overlay = this.pendingId ? this.chart.getOverlays({ id: this.pendingId })[0] : undefined;
+    const pending = this.pending;
+    const min = pending ? MULTI_POINT_MIN[pending.tool] : undefined;
+    if (!overlay || !pending || min === undefined) return false;
+    const points = fixedPoints(overlay);
+    this.cancel();
+    if (points.length < min) return true;
+    const id = this.create(pending.tool, pending.style, crypto.randomUUID(), points, this.locked);
+    this.chart.resize();
+    this.changed();
+    this.events.emit("drawingComplete", pending.tool);
+    this.events.emit("drawingSelect", this.find(id));
+    return true;
   }
 
   cancel() {
     const id = this.pendingId;
     this.pendingId = null;
+    this.pending = null;
     if (id) this.quietly(() => this.chart.removeOverlay({ id }));
   }
 
@@ -126,6 +133,7 @@ export class DrawingController {
 
   private finish({ overlay, chart }: OverlayEvent<unknown>) {
     this.pendingId = null;
+    this.pending = null;
     if (overlay.name === "mcLongPosition" || overlay.name === "mcShortPosition") {
       const points = defaultPositionPoints(chart, overlay);
       if (points) chart.overrideOverlay({ id: overlay.id, points });

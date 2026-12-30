@@ -42,6 +42,7 @@ export function useKeyboardShortcuts(actions: ChartActions) {
       if (mod && event.code === "KeyS") return run(() => workspace.openDialog("layouts"));
       if (mod) return;
 
+      if (event.key === "Enter" && actions.finishDrawing()) return event.preventDefault();
       if (event.key === "Escape") return run(actions.cancel);
       if (event.key === "Delete" || event.key === "Backspace") return run(actions.removeSelected);
       if (event.key === "?") return run(() => workspace.openDialog("shortcuts"));

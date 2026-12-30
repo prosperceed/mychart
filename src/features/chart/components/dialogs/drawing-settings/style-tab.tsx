@@ -40,6 +40,34 @@ export function StyleTab({ style, caps, onChange }: StyleTabProps) {
           </SettingRow>
         </SettingSection>
       ) : null}
+      {caps.position ? (
+        <SettingSection title="Take profit and stop loss">
+          <SettingRow label="Take profit zone" hint="Colour of the target area and its label">
+            <ColorField
+              label="Take profit colour"
+              value={style.targetColor}
+              onChange={(targetColor) => onChange({ targetColor })}
+              opacity={style.fill ? style.fillOpacity : 0}
+              onOpacityChange={(fillOpacity) => onChange({ fillOpacity, fill: fillOpacity > 0 })}
+            />
+          </SettingRow>
+          <SettingRow label="Stop loss zone" hint="Colour of the stop area and its label">
+            <ColorField
+              label="Stop loss colour"
+              value={style.stopColor}
+              onChange={(stopColor) => onChange({ stopColor })}
+              opacity={style.fill ? style.fillOpacity : 0}
+              onOpacityChange={(fillOpacity) => onChange({ fillOpacity, fill: fillOpacity > 0 })}
+            />
+          </SettingRow>
+        </SettingSection>
+      ) : null}
+      {caps.ends ? (
+        <SettingSection title="Line ends">
+          <ToggleRow label="Arrow at start" checked={style.arrowStart} onChange={(arrowStart) => onChange({ arrowStart })} />
+          <ToggleRow label="Arrow at end" checked={style.arrowEnd} onChange={(arrowEnd) => onChange({ arrowEnd })} />
+        </SettingSection>
+      ) : null}
       {caps.extend ? (
         <SettingSection title="Extend">
           <ToggleRow label="Extend left" checked={style.extendLeft} onChange={(extendLeft) => onChange({ extendLeft })} />
