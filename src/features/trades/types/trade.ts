@@ -21,6 +21,7 @@ export interface Trade {
   currency: string;
   source: TradeSource;
   externalId?: string;
+  drawingId?: string;
   setup: string;
   tags: string[];
   leverage: string;

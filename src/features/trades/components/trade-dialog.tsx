@@ -14,11 +14,12 @@ import { TradeFields } from "./trade-fields";
 
 export function TradeDialog({ accountId }: { accountId: string }) {
   const editingId = useTradesUiStore((state) => state.editingTradeId);
+  const seed = useTradesUiStore((state) => state.seed);
   const existing = useTrades().data?.find((trade) => trade.id === editingId);
   const symbol = useChartStore((state) => state.instrument.symbol);
   const last = useFeedStore.getState().last?.close;
   const [initial] = useState(() =>
-    existing ? draftFromTrade(existing) : blankDraft(accountId, symbol, last ? String(last) : ""),
+    existing ? draftFromTrade(existing) : (seed ?? blankDraft(accountId, symbol, last ? String(last) : "")),
   );
   return <TradeForm initial={initial} editing={Boolean(existing)} />;
 }
@@ -37,7 +38,11 @@ function TradeForm({ initial, editing }: { initial: TradeDraft; editing: boolean
   return (
     <DialogContent
       title={editing ? "Edit trade" : "Add trade"}
-      description="Log each fill. A trade closes when its exits match its entries."
+      description={
+        !editing && draft.drawingId
+          ? "Filled from your position on the chart. Enter the size you traded, then add the exit if it has closed."
+          : "Log each fill. A trade closes when its exits match its entries."
+      }
       className="max-w-3xl"
     >
       <form

@@ -1,5 +1,6 @@
 "use client";
 
+import Decimal from "decimal.js";
 import { useState } from "react";
 import { tradeSchema } from "../schemas/trade.schema";
 import type { Fill, Trade } from "../types/trade";
@@ -15,6 +16,7 @@ export interface TradeDraft extends Omit<Trade, "fills" | "tags" | "stopLoss" | 
   stopLoss: string;
   takeProfit: string;
   riskAmount: string;
+  plannedExitAt?: number;
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -26,6 +28,22 @@ export function toLocalInput(time: number): string {
 
 export function newFill(action: Fill["action"], currency: string, price = ""): FillDraft {
   return { id: crypto.randomUUID(), action, quantity: "", price, fee: "0", feeCurrency: currency, executedAt: toLocalInput(Date.now()) };
+}
+
+const NUMBER = /^\d+(\.\d+)?$/;
+
+export function remainingQuantity(draft: TradeDraft): string {
+  const opening = draft.side === "long" ? "buy" : "sell";
+  const open = draft.fills.reduce((total, fill) => {
+    if (!NUMBER.test(fill.quantity.trim())) return total;
+    return fill.action === opening ? total.plus(fill.quantity.trim()) : total.minus(fill.quantity.trim());
+  }, new Decimal(0));
+  return open.gt(0) ? open.toString() : "";
+}
+
+export function exitFill(draft: TradeDraft, price: string): FillDraft {
+  const fill = newFill(draft.side === "long" ? "sell" : "buy", draft.currency, price);
+  return { ...fill, quantity: remainingQuantity(draft), executedAt: toLocalInput(draft.plannedExitAt ?? Date.now()) };
 }
 
 export function draftFromTrade(trade: Trade): TradeDraft {

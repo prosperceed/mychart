@@ -1,0 +1,2 @@
+ALTER TABLE "trades" ADD COLUMN "drawing_id" uuid;--> statement-breakpoint
+ALTER TABLE "trades" ADD CONSTRAINT "trades_drawing_id_drawings_id_fk" FOREIGN KEY ("drawing_id") REFERENCES "public"."drawings"("id") ON DELETE set null ON UPDATE no action;

@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { drawings } from "./chart";
 import { profiles } from "./users";
 
 export const tradeSourceEnum = pgEnum("trade_source", [
@@ -104,6 +105,7 @@ export const trades = pgTable(
     source: tradeSourceEnum("source").default("manual").notNull(),
     currency: text("currency").default("USD").notNull(),
     externalId: text("external_id"),
+    drawingId: uuid("drawing_id").references(() => drawings.id, { onDelete: "set null" }),
     setup: text("setup"),
     leverage: numeric("leverage", { precision: 10, scale: 4 })
       .default("1")

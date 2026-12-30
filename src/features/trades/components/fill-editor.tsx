@@ -2,7 +2,7 @@
 
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { cn } from "@/lib/utils";
-import { newFill, type FillDraft, type TradeDraft } from "../hooks/use-trade-draft";
+import { exitFill, newFill, type FillDraft, type TradeDraft } from "../hooks/use-trade-draft";
 import { inputClass } from "./field";
 
 interface FillEditorProps {
@@ -17,6 +17,12 @@ const cell = cn(inputClass, "h-8 px-2 font-mono text-[0.75rem]");
 export function FillEditor({ draft, errors, onChange, onFills }: FillEditorProps) {
   const opening = draft.side === "long" ? "buy" : "sell";
   const closing = draft.side === "long" ? "sell" : "buy";
+  const quick = [
+    { label: "Add entry", fill: () => newFill(opening, draft.currency, draft.fills.at(-1)?.price ?? "") },
+    { label: "Add exit", fill: () => newFill(closing, draft.currency, draft.fills.at(-1)?.price ?? "") },
+    ...(draft.takeProfit.trim() ? [{ label: "Exit at target", fill: () => exitFill(draft, draft.takeProfit.trim()) }] : []),
+    ...(draft.stopLoss.trim() ? [{ label: "Exit at stop", fill: () => exitFill(draft, draft.stopLoss.trim()) }] : []),
+  ];
   const fillError = (index: number) =>
     Object.entries(errors).find(([path]) => path.startsWith(`fills.${index}.`))?.[1];
 
@@ -24,15 +30,12 @@ export function FillEditor({ draft, errors, onChange, onFills }: FillEditorProps
     <section aria-label="Fills" className="space-y-2">
       <div className="flex items-center justify-between">
         <h3 className="text-[0.8125rem] font-medium">Fills</h3>
-        <div className="flex gap-1">
-          {([
-            ["Add entry", opening],
-            ["Add exit", closing],
-          ] as const).map(([label, action]) => (
+        <div className="flex flex-wrap justify-end gap-1">
+          {quick.map(({ label, fill }) => (
             <button
               key={label}
               type="button"
-              onClick={() => onFills([...draft.fills, newFill(action, draft.currency, draft.fills.at(-1)?.price ?? "")])}
+              onClick={() => onFills([...draft.fills, fill()])}
               className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[0.75rem] text-fg-muted hover:bg-surface-subtle hover:text-fg"
             >
               <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -62,7 +65,7 @@ export function FillEditor({ draft, errors, onChange, onFills }: FillEditorProps
               <option value="buy">Buy</option>
               <option value="sell">Sell</option>
             </select>
-            <input aria-label="Quantity" inputMode="decimal" value={fill.quantity} onChange={(event) => onChange(fill.id, { quantity: event.target.value })} className={cell} />
+            <input aria-label="Quantity" inputMode="decimal" autoFocus={index === 0 && Boolean(draft.drawingId) && !fill.quantity} value={fill.quantity} onChange={(event) => onChange(fill.id, { quantity: event.target.value })} className={cell} />
             <input aria-label="Price" inputMode="decimal" value={fill.price} onChange={(event) => onChange(fill.id, { price: event.target.value })} className={cell} />
             <input aria-label="Fee" inputMode="decimal" value={fill.fee} onChange={(event) => onChange(fill.id, { fee: event.target.value })} className={cell} />
             <input aria-label="Fee currency" value={fill.feeCurrency} onChange={(event) => onChange(fill.id, { feeCurrency: event.target.value.toUpperCase() })} className={cell} />

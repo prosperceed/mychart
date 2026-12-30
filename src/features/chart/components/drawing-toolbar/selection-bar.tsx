@@ -1,6 +1,8 @@
 "use client";
 
 import { BellIcon, Cog6ToothIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { PositionTradeButton } from "@/features/trades/components/position-trade-button";
+import { POSITION_TOOLS } from "@/features/trades/position/draft-from-position";
 import { cn } from "@/lib/utils";
 import { TOOL_META } from "../../data/drawing-tools";
 import { TOOL_CAPABILITIES } from "../../data/tool-styles";
@@ -85,6 +87,7 @@ export function SelectionBar({ actions }: { actions: ChartActions }) {
         />
       ) : null}
       <span className="mx-0.5 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
+      {POSITION_TOOLS.has(selected.tool) ? <PositionTradeButton drawing={selected} /> : null}
       {ALERTABLE.has(selected.tool) ? (
         <ToolbarButton label="Add alert at this line" onClick={() => openAlertDialog({ price: selected.points[0]?.price })}>
           <BellIcon className="h-4 w-4" aria-hidden="true" />

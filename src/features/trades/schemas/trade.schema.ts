@@ -52,6 +52,7 @@ export const tradeSchema = z
     currency: currencySchema,
     source: z.enum(["manual", "csv", "broker"]),
     externalId: z.string().max(120).optional(),
+    drawingId: z.uuid().optional(),
     setup: z.string().trim().max(60),
     tags: z.array(z.string().trim().min(1).max(30)).max(12),
     leverage: decimal("Leverage"),
