@@ -1,36 +1,37 @@
 import "server-only";
 import { getServerEnv } from "@/lib/env";
-import { ApiError } from "@/lib/server/api-error";
-import { CreditBudget, type CreditPriority } from "./credit-budget";
+import { CreditBudget, type CreditLedger, type CreditPriority } from "./credit-budget";
+import { createDbLedger } from "./credit-ledger";
+import { marketCacheStore } from "./market-cache-store";
+import { createSharedCache, type Freshness, type SharedCache } from "./shared-cache";
 
-const holder = globalThis as typeof globalThis & { twelveDataBudget?: CreditBudget };
-const lastGood = new Map<string, unknown>();
-const MAX_REMEMBERED = 300;
+const PROVIDER = "Twelve Data";
 
-function budget(): CreditBudget {
-  if (!holder.twelveDataBudget) {
+const holder = globalThis as typeof globalThis & { twelveDataLedger?: CreditLedger; twelveDataCache?: SharedCache };
+
+function ledger(): CreditLedger {
+  if (!holder.twelveDataLedger) {
     const env = getServerEnv();
-    holder.twelveDataBudget = new CreditBudget(env.TWELVE_DATA_CREDITS_PER_MINUTE, env.TWELVE_DATA_CREDITS_PER_DAY);
+    const memory = new CreditBudget(PROVIDER, env.TWELVE_DATA_CREDITS_PER_MINUTE, env.TWELVE_DATA_CREDITS_PER_DAY);
+    holder.twelveDataLedger = createDbLedger(PROVIDER, env.TWELVE_DATA_CREDITS_PER_MINUTE, env.TWELVE_DATA_CREDITS_PER_DAY, memory);
   }
-  return holder.twelveDataBudget;
+  return holder.twelveDataLedger;
 }
 
-export async function withCredits<T>(
+function cache(): SharedCache {
+  holder.twelveDataCache ??= createSharedCache(marketCacheStore);
+  return holder.twelveDataCache;
+}
+
+export function withCredits<T>(
   key: string,
-  credits: number,
+  freshness: Freshness,
   priority: CreditPriority,
+  parse: (payload: unknown) => T | null,
   run: () => Promise<T>,
 ): Promise<T> {
-  try {
-    budget().spend(credits, priority, "Twelve Data");
-    const value = await run();
-    lastGood.delete(key);
-    lastGood.set(key, value);
-    if (lastGood.size > MAX_REMEMBERED) lastGood.delete(lastGood.keys().next().value ?? key);
-    return value;
-  } catch (error) {
-    const limited = error instanceof ApiError && error.status === 429;
-    if (limited && lastGood.has(key)) return lastGood.get(key) as T;
-    throw error;
-  }
+  return cache()(`td:${key}`, freshness, parse, async () => {
+    await ledger().reserve(1, priority);
+    return run();
+  });
 }

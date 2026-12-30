@@ -83,7 +83,14 @@ src/features/chart/
 
 **OANDA.** This is optional and enabled by `OANDA_API_TOKEN` and `OANDA_ACCOUNT_ID` (practice or live). Candles and quotes go through REST. Live prices come from one shared upstream pricing stream per server process (`oanda-stream-hub.ts`), relayed to each chart through `/api/market/stream` as server-sent events. The browser builds candles from the ticks (`market/tick-candles.ts`). If the stream is unavailable, the chart falls back to polling.
 
-**Twelve Data allowance.** `credit-budget.ts` holds spending under `TWELVE_DATA_CREDITS_PER_MINUTE` and `TWELVE_DATA_CREDITS_PER_DAY`. A few credits a minute are reserved for the chart over the watchlist and search. When the allowance is used up, the last good result is served instead of an error. The budget is kept per server process. Polling follows the timeframe (1 minute intraday, 2 minutes for hourly charts, 5 minutes for daily and above). It also pauses while the market is closed (`market/market-hours.ts`). Twelve Data quotes are cached for 5 minutes.
+**Twelve Data allowance.** Every Twelve Data call goes through `withCredits`:
+- **Shared cache:** `shared-cache.ts` checks this server's memory first, then the `market_cache` table, so all servers and restarts share one copy. Callers asking for the same key at the same time wait on a single request.
+- **Shared credits:** only on a miss does it reserve a credit in `provider_credits`. Each minute and each UTC day is a counter row, reserved with a single conditional update, so every server shares one allowance. If the database is unreachable it falls back to an in-memory budget.
+- **Background reserve:** background work (watchlist quotes, search) leaves 3 credits a minute and 15% of the day for charts.
+- **One window for latest candles:** first loads and refreshes read one shared window per symbol and timeframe (1,000 or 5,000 candles, 1 credit either way).
+- **Freshness:** latest candles stay fresh for 1 to 15 minutes by timeframe (`twelvedata-freshness.ts`), quotes for 10 minutes, searches for 7 days and history pages for 30 days. When the provider fails or the allowance is used up, the last good copy is served for up to 6 hours (latest), 1 day (quotes) or 30 days (history).
+- **Errors are not cached:** rate-limit replies are never cached. "Not on this plan" quote answers are, so unsupported symbols don't spend credits.
+- **Polling:** the browser polls by timeframe and pauses while the market is closed (`market/market-hours.ts`).
 
 **Engine boundary.** Features talk only to `ChartEngine`. `KLineChartEngine` implements it and is loaded with a dynamic import, so no chart code reaches the landing page or the server. Indicators are computed by Mychart's own tested functions and registered as KLineChart indicators. Heikin Ashi is a tested data transform.
 

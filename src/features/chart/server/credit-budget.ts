@@ -7,47 +7,60 @@ const DAY_MS = 86_400_000;
 const BACKGROUND_MINUTE_RESERVE = 3;
 const BACKGROUND_DAY_RESERVE = 0.15;
 
-export class CreditBudget {
-  private spent: number[] = [];
-  private day = -1;
+export interface CreditLedger {
+  reserve(cost: number, priority: CreditPriority): Promise<void>;
+}
+
+export function allowance(priority: CreditPriority, perMinute: number, perDay: number) {
+  if (priority === "chart") return { minute: perMinute, day: perDay };
+  return {
+    minute: perMinute - Math.min(BACKGROUND_MINUTE_RESERVE, perMinute - 1),
+    day: perDay - Math.floor(perDay * BACKGROUND_DAY_RESERVE),
+  };
+}
+
+export function windowStarts(now: number) {
+  return { minute: Math.floor(now / MINUTE_MS) * MINUTE_MS, day: Math.floor(now / DAY_MS) * DAY_MS };
+}
+
+export function limitError(provider: string, daily: boolean): MarketDataError {
+  return new MarketDataError(
+    daily
+      ? `${provider}'s daily allowance is used up. It resets at 00:00 UTC.`
+      : `${provider}'s per-minute allowance is used up. Prices refresh in about a minute.`,
+    429,
+  );
+}
+
+export class CreditBudget implements CreditLedger {
+  private minuteStart = -1;
+  private minuteCount = 0;
+  private dayStart = -1;
   private dayCount = 0;
 
   constructor(
+    private readonly provider: string,
     private readonly perMinute: number,
     private readonly perDay: number,
     private readonly now: () => number = Date.now,
   ) {}
 
   remaining(): { minute: number; day: number } {
-    const now = this.now();
-    this.spent = this.spent.filter((time) => now - time < MINUTE_MS);
-    const day = Math.floor(now / DAY_MS);
-    if (day !== this.day) {
-      this.day = day;
-      this.dayCount = 0;
-    }
-    return { minute: this.perMinute - this.spent.length, day: this.perDay - this.dayCount };
+    const starts = windowStarts(this.now());
+    if (starts.minute !== this.minuteStart) [this.minuteStart, this.minuteCount] = [starts.minute, 0];
+    if (starts.day !== this.dayStart) [this.dayStart, this.dayCount] = [starts.day, 0];
+    return { minute: this.perMinute - this.minuteCount, day: this.perDay - this.dayCount };
   }
 
   canSpend(cost: number, priority: CreditPriority): boolean {
-    const left = this.remaining();
-    const minuteReserve = priority === "chart" ? 0 : Math.min(BACKGROUND_MINUTE_RESERVE, this.perMinute - 1);
-    const dayReserve = priority === "chart" ? 0 : Math.floor(this.perDay * BACKGROUND_DAY_RESERVE);
-    return left.minute - minuteReserve >= cost && left.day - dayReserve >= cost;
+    this.remaining();
+    const limits = allowance(priority, this.perMinute, this.perDay);
+    return this.minuteCount + cost <= limits.minute && this.dayCount + cost <= limits.day;
   }
 
-  spend(cost: number, priority: CreditPriority, provider: string) {
-    if (!this.canSpend(cost, priority)) {
-      const daily = this.remaining().day < cost;
-      throw new MarketDataError(
-        daily
-          ? `${provider}'s daily allowance is used up. It resets at 00:00 UTC.`
-          : `${provider}'s per-minute allowance is used up. Prices refresh in about a minute.`,
-        429,
-      );
-    }
-    const now = this.now();
-    for (let index = 0; index < cost; index += 1) this.spent.push(now);
+  async reserve(cost: number, priority: CreditPriority): Promise<void> {
+    if (!this.canSpend(cost, priority)) throw limitError(this.provider, this.dayCount + cost > allowance(priority, this.perMinute, this.perDay).day);
+    this.minuteCount += cost;
     this.dayCount += cost;
   }
 }

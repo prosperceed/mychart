@@ -43,6 +43,13 @@
       "when": 1798661267072,
       "tag": "0005_assistant",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798671616754,
+      "tag": "0006_market_cache",
+      "breakpoints": true
     }
   ]
 }

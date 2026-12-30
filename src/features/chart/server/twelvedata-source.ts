@@ -9,7 +9,10 @@ import {
 import type { AssetClass, Candle, Instrument, Quote } from "../types/market";
 import { fetchJson } from "@/lib/server/fetch-json";
 import { MarketDataError } from "./market-error";
+import { z } from "zod";
+import { candleSchema, instrumentSchema } from "../schemas/market-query.schema";
 import { withCredits } from "./twelvedata-budget";
+import { HISTORY_FRESHNESS, latestFreshness, latestWindow, QUOTE_FRESHNESS, SEARCH_FRESHNESS } from "./twelvedata-freshness";
 
 const BASE_URL = "https://api.twelvedata.com";
 
@@ -40,16 +43,19 @@ function upstreamError(body: unknown, symbol: string): MarketDataError {
   return new MarketDataError(`Twelve Data has no data for ${symbol}.`, 404);
 }
 
-export async function fetchTwelveDataCandles(
-  symbol: string,
-  interval: string,
-  endTime: number | undefined,
-  limit: number,
-): Promise<Candle[]> {
+const candlesPayload = z.array(candleSchema);
+const quotePayload = z.object({ quote: z.object({ symbol: z.string(), last: z.number(), changePercent: z.number() }).nullable() });
+const searchPayload = z.array(instrumentSchema);
+const parseWith = <S extends z.ZodType>(schema: S) => (payload: unknown): z.infer<S> | null => {
+  const parsed = schema.safeParse(payload);
+  return parsed.success ? parsed.data : null;
+};
+
+async function requestSeries(symbol: string, interval: string, outputsize: number, endTime?: number): Promise<Candle[]> {
   const params = new URLSearchParams({
     symbol,
     interval,
-    outputsize: String(Math.min(limit, TWELVE_DATA_MAX_CANDLES)),
+    outputsize: String(Math.min(outputsize, TWELVE_DATA_MAX_CANDLES)),
     timezone: "UTC",
     order: "asc",
     apikey: getServerEnv().TWELVE_DATA_API_KEY,
@@ -57,13 +63,28 @@ export async function fetchTwelveDataCandles(
   if (endTime !== undefined) {
     params.set("end_date", new Date(endTime - 1000).toISOString().slice(0, 19).replace("T", " "));
   }
-  const key = endTime === undefined ? `latest:${symbol}:${interval}:${limit}` : `history:${symbol}:${interval}:${endTime}:${limit}`;
-  return withCredits(key, 1, "chart", async () => {
-    const body = await fetchJson(`${BASE_URL}/time_series?${params}`);
-    const parsed = twelveDataSeriesSchema.safeParse(body);
-    if (!parsed.success) throw upstreamError(body, symbol);
-    return parsed.data.values.map(toCandle);
-  });
+  const body = await fetchJson(`${BASE_URL}/time_series?${params}`);
+  const parsed = twelveDataSeriesSchema.safeParse(body);
+  if (!parsed.success) throw upstreamError(body, symbol);
+  return parsed.data.values.map(toCandle);
+}
+
+export async function fetchTwelveDataCandles(
+  symbol: string,
+  interval: string,
+  endTime: number | undefined,
+  limit: number,
+): Promise<Candle[]> {
+  if (endTime !== undefined) {
+    return withCredits(`history:${symbol}:${interval}:${endTime}:${limit}`, HISTORY_FRESHNESS, "chart", parseWith(candlesPayload), () =>
+      requestSeries(symbol, interval, limit, endTime),
+    );
+  }
+  const window = latestWindow(limit);
+  const candles = await withCredits(`latest:${symbol}:${interval}:${window}`, latestFreshness(interval), "chart", parseWith(candlesPayload), () =>
+    requestSeries(symbol, interval, window),
+  );
+  return candles.slice(-limit);
 }
 
 function toCandle(row: { datetime: number; open: number; high: number; low: number; close: number; volume?: number }): Candle {
@@ -79,19 +100,32 @@ function toCandle(row: { datetime: number; open: number; high: number; low: numb
 
 export async function fetchTwelveDataQuote(symbol: string): Promise<Quote | null> {
   const params = new URLSearchParams({ symbol, apikey: getServerEnv().TWELVE_DATA_API_KEY });
-  return withCredits(`quote:${symbol}`, 1, "background", async () => {
-    const parsed = twelveDataQuoteSchema.safeParse(await fetchJson(`${BASE_URL}/quote?${params}`));
-    return parsed.success ? { symbol, last: parsed.data.close, changePercent: parsed.data.percent_change } : null;
+  const result = await withCredits(`quote:${symbol}`, QUOTE_FRESHNESS, "background", parseWith(quotePayload), async () => {
+    const body = await fetchJson(`${BASE_URL}/quote?${params}`);
+    throwIfLimited(body);
+    const parsed = twelveDataQuoteSchema.safeParse(body);
+    return { quote: parsed.success ? { symbol, last: parsed.data.close, changePercent: parsed.data.percent_change } : null };
   }).catch(() => null);
+  return result?.quote ?? null;
 }
 
 export async function searchTwelveData(query: string): Promise<Instrument[]> {
   const params = new URLSearchParams({ symbol: query, outputsize: "30" });
-  const body = await withCredits(`search:${query}`, 1, "background", () => fetchJson(`${BASE_URL}/symbol_search?${params}`)).catch(() => null);
+  const found = await withCredits(`search:${query.toUpperCase()}`, SEARCH_FRESHNESS, "background", parseWith(searchPayload), async () =>
+    toInstruments(await fetchJson(`${BASE_URL}/symbol_search?${params}`)),
+  ).catch(() => []);
+  return found;
+}
+
+function throwIfLimited(body: unknown) {
+  const error = twelveDataErrorSchema.safeParse(body);
+  if (error.success && error.data.code === 429) throw new MarketDataError("Twelve Data's request limit is reached. Try again in a minute.", 429);
+}
+
+function toInstruments(body: unknown): Instrument[] {
+  throwIfLimited(body);
   const parsed = twelveDataSearchSchema.safeParse(body);
-  if (!parsed.success) {
-    return [];
-  }
+  if (!parsed.success) throw new MarketDataError("Twelve Data search returned an unexpected response.", 502);
   return parsed.data.data.flatMap((row): Instrument[] => {
     const assetClass = ASSET_CLASSES[row.instrument_type];
     if (!assetClass) {

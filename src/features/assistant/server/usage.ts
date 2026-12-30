@@ -2,22 +2,15 @@ import "server-only";
 import { aiConfig, estimateCostUsd } from "@/lib/ai/config";
 import type { Usage } from "@/lib/ai/groq-client";
 import { ApiError } from "@/lib/server/api-error";
+import { withTimeout } from "@/lib/server/with-timeout";
 import type { AssistantStore, UsageEntry, UsageFeature } from "./assistant-store";
 
 const DAY = 86_400_000;
 const STORE_TIMEOUT_MS = 8_000;
 
-function withTimeout<T>(promise: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("assistant store timed out")), STORE_TIMEOUT_MS);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
-
 export async function storeCall<T>(run: () => Promise<T>): Promise<T> {
   try {
-    return await withTimeout(run());
+    return await withTimeout(run(), STORE_TIMEOUT_MS, "assistant store");
   } catch (error) {
     if (error instanceof ApiError) throw error;
     console.error("assistant store failed", error);
