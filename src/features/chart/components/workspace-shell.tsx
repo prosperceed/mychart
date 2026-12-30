@@ -2,6 +2,7 @@
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TradesServicesProvider } from "@/features/trades/components/providers/trades-services";
+import { usePositionAutoClose } from "@/features/trades/hooks/use-position-auto-close";
 import { useAlertMonitor } from "../hooks/use-alert-monitor";
 import { useAlertPersistence } from "../hooks/use-alert-persistence";
 import { useChartActions } from "../hooks/use-chart-actions";
@@ -26,6 +27,7 @@ function WorkspaceLayout({ displayName }: { displayName: string }) {
   const hydrated = useSessionPersistence();
   useAlertPersistence();
   useAlertMonitor();
+  usePositionAutoClose();
   const actions = useChartActions();
   useKeyboardShortcuts(actions);
 
