@@ -30,6 +30,7 @@ import {
 import { datePriceRangeOverlay, priceRangeOverlay } from "./overlays/measure-overlays";
 import { longPositionOverlay, shortPositionOverlay } from "./overlays/position-overlays";
 import { rectangleOverlay, textOverlay } from "./overlays/shape-overlays";
+import { tradeFillOverlay, tradeLinkOverlay } from "./overlays/trade-overlays";
 
 export const OVERLAY_NAMES: Record<DrawingTool, string> = {
   trend_line: "mcLine",
@@ -94,5 +95,7 @@ export function registerChartOverlays() {
     longPositionOverlay,
     shortPositionOverlay,
     alertLineOverlay,
+    tradeFillOverlay,
+    tradeLinkOverlay,
   ].forEach((template) => registerOverlay(template));
 }

@@ -1,6 +1,10 @@
 "use client";
 
 import { Dialog } from "@/components/ui/dialog";
+import { AccountDialog } from "@/features/trades/components/account-dialog";
+import { ImportDialog } from "@/features/trades/components/import/import-dialog";
+import { TradeDialog } from "@/features/trades/components/trade-dialog";
+import { useActiveAccount } from "@/features/trades/hooks/use-active-account";
 import { useWorkspaceStore } from "../../store/workspace-store";
 import { AlertDialog } from "./alert-dialog";
 import { ChartSettingsDialog } from "./chart-settings/chart-settings-dialog";
@@ -13,6 +17,7 @@ import { SymbolSearchDialog } from "./symbol-search-dialog";
 export function DialogHost() {
   const dialog = useWorkspaceStore((state) => state.dialog);
   const openDialog = useWorkspaceStore((state) => state.openDialog);
+  const { account } = useActiveAccount();
 
   return (
     <Dialog open={dialog !== null} onOpenChange={(open) => !open && openDialog(null)}>
@@ -23,6 +28,9 @@ export function DialogHost() {
       {dialog === "chart-settings" ? <ChartSettingsDialog /> : null}
       {dialog === "drawing-settings" ? <DrawingSettingsDialog /> : null}
       {dialog === "alert" ? <AlertDialog /> : null}
+      {account && dialog === "trade" ? <TradeDialog accountId={account.id} /> : null}
+      {account && dialog === "import-trades" ? <ImportDialog accountId={account.id} /> : null}
+      {account && dialog === "account" ? <AccountDialog key={account.id} account={account} /> : null}
     </Dialog>
   );
 }

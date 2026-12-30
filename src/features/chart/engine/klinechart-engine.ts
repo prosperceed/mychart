@@ -13,6 +13,7 @@ import type {
   EngineTheme,
   MagnetMode,
   PriceScaleMode,
+  TradeMarkers,
 } from "../types/engine";
 import type { IndicatorInstance } from "../types/indicator";
 import type { Instrument, MarketDataProvider, Timeframe } from "../types/market";
@@ -25,6 +26,7 @@ import { registerChartOverlays } from "./klinechart-overlays";
 import { AlertController } from "./klinechart-alerts";
 import { applyAxisPosition, applyPriceScale } from "./klinechart-axes";
 import { buildStyles } from "./klinechart-styles";
+import { renderTradeMarkers } from "./klinechart-trades";
 import { PALETTE } from "./klinechart-theme";
 
 
@@ -91,6 +93,8 @@ export class KLineChartEngine implements ChartEngine {
   }
 
   setAlerts(alerts: AlertLine[]) { this.alerts.set(alerts); }
+
+  setTradeMarkers(markers: TradeMarkers) { renderTradeMarkers(this.chart, markers); }
 
   setChartType(type: ChartType) {
     this.chartType = type;

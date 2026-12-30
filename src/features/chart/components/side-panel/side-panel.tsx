@@ -10,6 +10,9 @@ import {
 import type { ComponentType, SVGProps } from "react";
 import { useWorkspaceStore, type SidePanel as Panel } from "../../store/workspace-store";
 import { ToolbarButton } from "../toolbar-button";
+import { PerformancePanel } from "@/features/analytics/components/performance-panel";
+import { TradesPanel } from "@/features/trades/components/trades-panel";
+import { cn } from "@/lib/utils";
 import { AlertsPanel } from "./alerts-panel";
 import { UpcomingPanel } from "./upcoming-panel";
 import { WatchlistPanel } from "./watchlist-panel";
@@ -22,6 +25,14 @@ const ITEMS: Array<{ id: Panel; label: string; icon: ComponentType<SVGProps<SVGS
   { id: "assistant", label: "Assistant", icon: ChatBubbleLeftRightIcon },
 ];
 
+function PanelBody({ panel }: { panel: Panel }) {
+  if (panel === "watchlist") return <WatchlistPanel />;
+  if (panel === "alerts") return <AlertsPanel />;
+  if (panel === "trades") return <TradesPanel />;
+  if (panel === "performance") return <PerformancePanel />;
+  return <UpcomingPanel panel={panel} />;
+}
+
 export function SidePanel() {
   const panel = useWorkspaceStore((state) => state.panel);
   const togglePanel = useWorkspaceStore((state) => state.togglePanel);
@@ -31,9 +42,12 @@ export function SidePanel() {
       {panel ? (
         <aside
           aria-label={ITEMS.find((item) => item.id === panel)?.label}
-          className="hidden w-72 shrink-0 flex-col border-l border-border bg-surface md:flex"
+          className={cn(
+            "hidden shrink-0 flex-col border-l border-border bg-surface md:flex",
+            panel === "trades" || panel === "performance" ? "w-[23rem]" : "w-72",
+          )}
         >
-          {panel === "watchlist" ? <WatchlistPanel /> : panel === "alerts" ? <AlertsPanel /> : <UpcomingPanel panel={panel} />}
+          <PanelBody panel={panel} />
         </aside>
       ) : null}
       <nav

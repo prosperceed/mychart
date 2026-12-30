@@ -11,7 +11,7 @@ import type {
 } from "../types/market";
 import { fetchCandles } from "./candle-source";
 import { fetchGateInstruments, fetchGateQuote } from "./gateio-source";
-import { capture, type MarketResult } from "./market-error";
+import { capture, type ApiResult } from "@/lib/server/api-result";
 import { fetchTwelveDataQuote, searchTwelveData } from "./twelvedata-source";
 
 export async function getHistoricalCandles(
@@ -20,7 +20,7 @@ export async function getHistoricalCandles(
   timeframe: Timeframe,
   endTime: number,
   limit: number,
-): Promise<MarketResult<Candle[]>> {
+): Promise<ApiResult<Candle[]>> {
   "use cache";
   const result = await capture(() => fetchCandles(source, symbol, timeframe, endTime, limit));
   if (result.ok) cacheLife("days");
@@ -33,7 +33,7 @@ export async function getLatestCandles(
   symbol: string,
   timeframe: Timeframe,
   limit: number,
-): Promise<MarketResult<Candle[]>> {
+): Promise<ApiResult<Candle[]>> {
   "use cache";
   const result = await capture(() => fetchCandles(source, symbol, timeframe, undefined, limit));
   if (!result.ok) cacheLife("seconds");

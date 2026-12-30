@@ -1,17 +1,7 @@
 import type { SidePanel } from "../../store/workspace-store";
 import { PanelHeader } from "./panel-header";
 
-const CONTENT: Record<Exclude<SidePanel, "watchlist" | "alerts">, { title: string; body: string; points: string[] }> = {
-  trades: {
-    title: "Trades",
-    body: "Log trades by hand or import a CSV, then see every entry and exit marked on this chart.",
-    points: ["Form entry and CSV import with duplicate checks", "Entries and exits drawn on the chart", "Read-only broker sync later"],
-  },
-  performance: {
-    title: "Performance",
-    body: "Plain numbers about your own results, worked out by tested code rather than AI.",
-    points: ["Net P&L after fees, win rate, expectancy", "Equity curve and daily calendar", "Every formula shown in a tooltip"],
-  },
+const CONTENT: Record<Extract<SidePanel, "assistant">, { title: string; body: string; points: string[] }> = {
   assistant: {
     title: "Assistant",
     body: "A reviewer that points out habits in your own trade history. It never suggests trades.",
@@ -19,7 +9,7 @@ const CONTENT: Record<Exclude<SidePanel, "watchlist" | "alerts">, { title: strin
   },
 };
 
-export function UpcomingPanel({ panel }: { panel: Exclude<SidePanel, "watchlist" | "alerts"> }) {
+export function UpcomingPanel({ panel }: { panel: Extract<SidePanel, "assistant"> }) {
   const content = CONTENT[panel];
   return (
     <>

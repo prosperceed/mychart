@@ -5,6 +5,7 @@ import { useTheme } from "@/lib/theme-provider";
 import { useDrawingPersistence } from "../../hooks/use-drawing-persistence";
 import { useEngineEvents } from "../../hooks/use-engine-events";
 import { useEngineSync } from "../../hooks/use-engine-sync";
+import { useTradeMarkers } from "../../hooks/use-trade-markers";
 import type { ChartActions } from "../../hooks/use-chart-actions";
 import type { ChartEngine } from "../../types/engine";
 import { SelectionBar } from "../drawing-toolbar/selection-bar";
@@ -40,6 +41,7 @@ export function ChartCanvas({ actions }: { actions: ChartActions }) {
   useEngineEvents(engine);
   useEngineSync(engine);
   useDrawingPersistence(engine);
+  useTradeMarkers(engine);
 
   return (
     <div className="relative min-h-0 min-w-0 flex-1">

@@ -7,7 +7,8 @@ import {
   twelveDataSeriesSchema,
 } from "../schemas/upstream.schema";
 import type { AssetClass, Candle, Instrument, Quote } from "../types/market";
-import { fetchJson, MarketDataError } from "./market-error";
+import { fetchJson } from "@/lib/server/fetch-json";
+import { MarketDataError } from "./market-error";
 
 const BASE_URL = "https://api.twelvedata.com";
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { TradesServicesProvider } from "@/features/trades/components/providers/trades-services";
 import { useAlertMonitor } from "../hooks/use-alert-monitor";
 import { useAlertPersistence } from "../hooks/use-alert-persistence";
 import { useChartActions } from "../hooks/use-chart-actions";
@@ -48,7 +49,9 @@ export function WorkspaceShell({ userId, displayName }: WorkspaceShellProps) {
   return (
     <TooltipProvider delayDuration={350} skipDelayDuration={150}>
       <ChartServicesProvider userId={userId}>
-        <WorkspaceLayout displayName={displayName} />
+        <TradesServicesProvider userId={userId}>
+          <WorkspaceLayout displayName={displayName} />
+        </TradesServicesProvider>
       </ChartServicesProvider>
     </TooltipProvider>
   );

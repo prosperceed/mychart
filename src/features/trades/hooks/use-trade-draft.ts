@@ -1,0 +1,96 @@
+"use client";
+
+import { useState } from "react";
+import { tradeSchema } from "../schemas/trade.schema";
+import type { Fill, Trade } from "../types/trade";
+import { quoteCurrency } from "../import/values";
+
+export interface FillDraft extends Omit<Fill, "executedAt"> {
+  executedAt: string;
+}
+
+export interface TradeDraft extends Omit<Trade, "fills" | "tags" | "stopLoss" | "takeProfit" | "riskAmount"> {
+  fills: FillDraft[];
+  tags: string;
+  stopLoss: string;
+  takeProfit: string;
+  riskAmount: string;
+}
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+export function toLocalInput(time: number): string {
+  const date = new Date(time);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function newFill(action: Fill["action"], currency: string, price = ""): FillDraft {
+  return { id: crypto.randomUUID(), action, quantity: "", price, fee: "0", feeCurrency: currency, executedAt: toLocalInput(Date.now()) };
+}
+
+export function draftFromTrade(trade: Trade): TradeDraft {
+  return {
+    ...trade,
+    tags: trade.tags.join(", "),
+    stopLoss: trade.stopLoss ?? "",
+    takeProfit: trade.takeProfit ?? "",
+    riskAmount: trade.riskAmount ?? "",
+    fills: trade.fills.map((fill) => ({ ...fill, executedAt: toLocalInput(fill.executedAt) })),
+  };
+}
+
+export function blankDraft(accountId: string, symbol: string, price: string): TradeDraft {
+  const currency = quoteCurrency(symbol);
+  const now = Date.now();
+  return {
+    id: crypto.randomUUID(),
+    accountId,
+    symbol,
+    side: "long",
+    currency,
+    source: "manual",
+    setup: "",
+    tags: "",
+    leverage: "1",
+    stopLoss: "",
+    takeProfit: "",
+    riskAmount: "",
+    note: "",
+    fills: [newFill("buy", currency, price)],
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+const optional = (value: string) => (value.trim() === "" ? undefined : value.trim());
+
+export function useTradeDraft(initial: TradeDraft) {
+  const [draft, setDraft] = useState(initial);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const update = (patch: Partial<TradeDraft>) => setDraft((current) => ({ ...current, ...patch }));
+  const updateFill = (id: string, patch: Partial<FillDraft>) =>
+    setDraft((current) => ({ ...current, fills: current.fills.map((fill) => (fill.id === id ? { ...fill, ...patch } : fill)) }));
+
+  const validate = (): Trade | null => {
+    const candidate = {
+      ...draft,
+      symbol: draft.symbol.trim().toUpperCase(),
+      tags: draft.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
+      stopLoss: optional(draft.stopLoss),
+      takeProfit: optional(draft.takeProfit),
+      riskAmount: optional(draft.riskAmount),
+      updatedAt: Date.now(),
+      fills: draft.fills.map((fill) => ({ ...fill, executedAt: new Date(fill.executedAt).getTime() || 0 })),
+    };
+    const parsed = tradeSchema.safeParse(candidate);
+    if (parsed.success) {
+      setErrors({});
+      return parsed.data;
+    }
+    setErrors(Object.fromEntries(parsed.error.issues.map((issue) => [issue.path.join("."), issue.message])));
+    return null;
+  };
+
+  return { draft, errors, update, updateFill, setDraft, validate };
+}

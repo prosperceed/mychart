@@ -12,6 +12,9 @@ export type WorkspaceDialog =
   | "chart-settings"
   | "drawing-settings"
   | "alert"
+  | "trade"
+  | "import-trades"
+  | "account"
   | null;
 
 export interface AlertDraft {

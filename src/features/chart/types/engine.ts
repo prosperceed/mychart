@@ -26,6 +26,11 @@ export interface AlertLine {
   label: string;
 }
 
+export interface TradeMarkers {
+  fills: Array<{ time: number; price: number; action: "buy" | "sell"; label: string }>;
+  links: Array<{ from: DrawingPoint; to: DrawingPoint; outcome: "win" | "loss" | "open" }>;
+}
+
 export type DataStatus =
   | { state: "loading" }
   | { state: "ready" }
@@ -50,6 +55,7 @@ export interface ChartEngine {
   setTheme(theme: EngineTheme): void;
   setAppearance(appearance: ChartAppearance): void;
   setAlerts(alerts: AlertLine[]): void;
+  setTradeMarkers(markers: TradeMarkers): void;
   setChartType(type: ChartType): void;
   setIndicators(indicators: IndicatorInstance[]): void;
   setPriceScale(mode: PriceScaleMode): void;

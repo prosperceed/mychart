@@ -85,3 +85,28 @@ src/features/chart/
 **Chart settings and alerts.** `ChartAppearance` (candles, status line, scales, canvas, alerts) lives in its own Zustand store, is saved with the session, and is turned into KLineChart styles by `engine/klinechart-styles.ts`. The canvas background and watermark are a CSS layer behind the transparent chart canvas. Price alerts are stored through `ChartStorage`, drawn as draggable alert lines, and checked by `useAlertMonitor` against live prices (crypto) and 30-second quotes (other markets) using the tested `alerts/alert-crossing.ts`. They run only while the workspace is open.
 
 **Drawing styles.** Each drawing carries a full `DrawingStyle` (line style, extend, fill with opacity or gradient, text with font and alignment). Overlays render it through `engine/overlays/style.ts` and the pure, tested `geometry.ts`. Older saved drawings are upgraded by the Zod schema.
+
+## Trades and Performance
+
+```text
+src/features/trades/
+├── types/         # Trade, Fill, TradingAccount, Cashflow, TradesRepository
+├── schemas/       # Zod rules: decimals as strings, fills must open first and never over-close
+├── import/        # CSV parsing (papaparse), column mapping, row parsing, fill grouping, duplicates,
+│                  # TradeImporter interface (CSV today; read-only broker sync later behind it)
+├── persistence/   # TradesRepository in per-user browser storage
+├── markers/       # Trade results -> chart markers (fills and entry-to-exit links)
+└── components/    # Trades panel, trade form, fill editor, import wizard, account dialog
+src/features/analytics/
+├── fx/            # Rate table: latest published rate on or before a day, via USD; null if missing
+├── metrics/       # Pure, tested: trade result, summary, equity and drawdown, daily, filters
+├── formulas.ts    # The single text definition of every metric, shown in tooltips
+├── server/        # Frankfurter (ECB reference rates) behind /api/fx, cached
+└── components/    # Performance panel, metric cards, equity curve, daily calendar
+```
+
+**Money.** Quantities, prices and fees are stored as decimal strings and calculated with `decimal.js`. A trade's P&L uses the average-cost method across fills. Fees are converted into the trade's currency at the fill time; a fee in the traded asset is valued at the fill price.
+
+**Currencies.** Closed P&L is converted into the account's base currency on the close date. When a rate is missing the trade is left out of the totals and the panel says so. USDT and USDC count as US dollars only when the account turns that on.
+
+**What counts.** Summary metrics use closed trades only. Drawdown is measured on starting balance plus cumulative P&L, so deposits cannot hide it; return uses starting balance plus deposits minus withdrawals.

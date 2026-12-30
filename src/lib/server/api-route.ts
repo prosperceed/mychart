@@ -1,31 +1,31 @@
 import "server-only";
 import type { z } from "zod";
 import { getSession } from "@/features/auth/server/session";
-import { MarketDataError } from "./market-error";
+import { ApiError } from "./api-error";
 
-export async function handleMarketRequest<S extends z.ZodType>(
+export async function handleApiRequest<S extends z.ZodType>(
   request: Request,
   schema: S,
   run: (query: z.infer<S>) => Promise<unknown>,
 ): Promise<Response> {
   const session = await getSession();
   if (!session) {
-    return Response.json({ error: "Sign in to load market data." }, { status: 401 });
+    return Response.json({ error: "Sign in to continue." }, { status: 401 });
   }
 
   const params = Object.fromEntries(new URL(request.url).searchParams);
   const parsed = schema.safeParse(params);
   if (!parsed.success) {
-    return Response.json({ error: "Invalid market data request." }, { status: 400 });
+    return Response.json({ error: "That request was not valid." }, { status: 400 });
   }
 
   try {
     return Response.json(await run(parsed.data));
   } catch (error) {
-    if (error instanceof MarketDataError) {
+    if (error instanceof ApiError) {
       return Response.json({ error: error.message }, { status: error.status });
     }
-    console.error("market data request failed", error);
-    return Response.json({ error: "Market data is unavailable right now." }, { status: 500 });
+    console.error("api request failed", error);
+    return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 }
