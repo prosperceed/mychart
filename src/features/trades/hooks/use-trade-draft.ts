@@ -82,7 +82,14 @@ export function blankDraft(accountId: string, symbol: string, price: string): Tr
 
 const optional = (value: string) => (value.trim() === "" ? undefined : value.trim());
 
-export function useTradeDraft(initial: TradeDraft) {
+function withStopChange(trade: Trade, previous: string | undefined, now: number): Trade {
+  const from = previous?.trim() || null;
+  const to = trade.stopLoss ?? null;
+  if (from === to) return trade;
+  return { ...trade, stopChanges: [...(trade.stopChanges ?? []), { at: now, from, to }].slice(-50) };
+}
+
+export function useTradeDraft(initial: TradeDraft, existing = false) {
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -104,7 +111,7 @@ export function useTradeDraft(initial: TradeDraft) {
     const parsed = tradeSchema.safeParse(candidate);
     if (parsed.success) {
       setErrors({});
-      return parsed.data;
+      return existing ? withStopChange(parsed.data, initial.stopLoss, Date.now()) : parsed.data;
     }
     setErrors(Object.fromEntries(parsed.error.issues.map((issue) => [issue.path.join("."), issue.message])));
     return null;

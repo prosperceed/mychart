@@ -13,6 +13,12 @@ const serverEnvSchema = z.object({
     .string()
     .min(32, "NEON_AUTH_COOKIE_SECRET must be at least 32 characters"),
   GROQ_API_KEY: z.string().min(1, "GROQ_API_KEY is required"),
+  AI_MODEL_REVIEW: z.string().min(1).default("openai/gpt-oss-120b"),
+  AI_MODEL_LIGHT: z.string().min(1).default("openai/gpt-oss-20b"),
+  AI_DAILY_REPORT_LIMIT: z.coerce.number().int().min(0).default(10),
+  AI_DAILY_CHAT_LIMIT: z.coerce.number().int().min(0).default(40),
+  AI_REPORT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30_000),
+  AI_CHAT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(60_000),
   TWELVE_DATA_API_KEY: z.string().min(1, "TWELVE_DATA_API_KEY is required"),
   TWELVE_DATA_CREDITS_PER_MINUTE: z.coerce.number().int().positive().default(8),
   TWELVE_DATA_CREDITS_PER_DAY: z.coerce.number().int().positive().default(800),

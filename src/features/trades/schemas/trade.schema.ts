@@ -59,6 +59,10 @@ export const tradeSchema = z
     stopLoss: decimal("Stop loss").optional(),
     takeProfit: decimal("Take profit").optional(),
     riskAmount: decimal("Risk").optional(),
+    stopChanges: z
+      .array(z.object({ at: z.number().int().positive(), from: z.string().max(40).nullable(), to: z.string().max(40).nullable() }))
+      .max(50)
+      .optional(),
     note: z.string().max(2000),
     fills: z.array(fillSchema).min(1, "Add at least one fill").max(200),
     createdAt: z.number(),

@@ -13,6 +13,12 @@ export interface Fill {
   externalId?: string;
 }
 
+export interface StopChange {
+  at: number;
+  from: string | null;
+  to: string | null;
+}
+
 export interface Trade {
   id: string;
   accountId: string;
@@ -28,6 +34,7 @@ export interface Trade {
   stopLoss?: string;
   takeProfit?: string;
   riskAmount?: string;
+  stopChanges?: StopChange[];
   note: string;
   fills: Fill[];
   createdAt: number;

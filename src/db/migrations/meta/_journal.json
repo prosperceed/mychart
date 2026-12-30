@@ -36,6 +36,13 @@
       "when": 1798633892722,
       "tag": "0004_trade_drawing_link",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798661267072,
+      "tag": "0005_assistant",
+      "breakpoints": true
     }
   ]
 }

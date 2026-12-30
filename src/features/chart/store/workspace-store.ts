@@ -35,6 +35,7 @@ interface WorkspaceState {
   notice: string | null;
   setNotice: (notice: string | null) => void;
   togglePanel: (panel: SidePanel) => void;
+  openPanel: (panel: SidePanel) => void;
   openDialog: (dialog: WorkspaceDialog, symbolQuery?: string) => void;
   openDrawingSettings: (drawingId: string) => void;
   openAlertDialog: (draft: AlertDraft) => void;
@@ -65,6 +66,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   notice: null,
   setNotice: (notice) => set({ notice }),
   togglePanel: (panel) => set((state) => ({ panel: state.panel === panel ? null : panel })),
+  openPanel: (panel) => set({ panel }),
   openDialog: (dialog, symbolQuery = "") => set({ dialog, symbolQuery }),
   openDrawingSettings: (drawingId) => set({ dialog: "drawing-settings", drawingId }),
   openAlertDialog: (alertDraft) => set({ dialog: "alert", alertDraft }),

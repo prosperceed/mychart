@@ -7,6 +7,7 @@ import {
   PresentationChartBarIcon,
   QueueListIcon,
 } from "@heroicons/react/24/outline";
+import dynamic from "next/dynamic";
 import type { ComponentType, SVGProps } from "react";
 import { useWorkspaceStore, type SidePanel as Panel } from "../../store/workspace-store";
 import { ToolbarButton } from "../toolbar-button";
@@ -14,8 +15,11 @@ import { PerformancePanel } from "@/features/analytics/components/performance-pa
 import { TradesPanel } from "@/features/trades/components/trades-panel";
 import { cn } from "@/lib/utils";
 import { AlertsPanel } from "./alerts-panel";
-import { UpcomingPanel } from "./upcoming-panel";
 import { WatchlistPanel } from "./watchlist-panel";
+
+const AssistantPanel = dynamic(() => import("@/features/assistant/components/assistant-panel").then((mod) => mod.AssistantPanel), {
+  loading: () => <p className="px-4 py-6 text-[0.8125rem] text-fg-muted">Loading the assistant…</p>,
+});
 
 const ITEMS: Array<{ id: Panel; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }> = [
   { id: "watchlist", label: "Watchlist", icon: QueueListIcon },
@@ -30,7 +34,7 @@ function PanelBody({ panel }: { panel: Panel }) {
   if (panel === "alerts") return <AlertsPanel />;
   if (panel === "trades") return <TradesPanel />;
   if (panel === "performance") return <PerformancePanel />;
-  return <UpcomingPanel panel={panel} />;
+  return <AssistantPanel />;
 }
 
 export function SidePanel() {
@@ -44,7 +48,7 @@ export function SidePanel() {
           aria-label={ITEMS.find((item) => item.id === panel)?.label}
           className={cn(
             "hidden shrink-0 flex-col border-l border-border bg-surface md:flex",
-            panel === "trades" || panel === "performance" ? "w-[23rem]" : "w-72",
+            panel === "watchlist" || panel === "alerts" ? "w-72" : "w-[23rem]",
           )}
         >
           <PanelBody panel={panel} />

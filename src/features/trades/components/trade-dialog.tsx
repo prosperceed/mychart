@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { useChartStore } from "@/features/chart/store/chart-store";
 import { useFeedStore } from "@/features/chart/store/feed-store";
+import { useAssistantUiStore } from "@/features/assistant/store/assistant-ui-store";
 import { useWorkspaceStore } from "@/features/chart/store/workspace-store";
 import { blankDraft, draftFromTrade, useTradeDraft, type TradeDraft } from "../hooks/use-trade-draft";
 import { useTradeMutations, useTrades } from "../hooks/use-trades";
@@ -25,10 +26,17 @@ export function TradeDialog({ accountId }: { accountId: string }) {
 }
 
 function TradeForm({ initial, editing }: { initial: TradeDraft; editing: boolean }) {
-  const { draft, errors, update, updateFill, validate } = useTradeDraft(initial);
+  const { draft, errors, update, updateFill, validate } = useTradeDraft(initial, editing);
   const { saveTrades, deleteTrade } = useTradeMutations();
   const openDialog = useWorkspaceStore((state) => state.openDialog);
+  const openPanel = useWorkspaceStore((state) => state.openPanel);
+  const reviewTrade = useAssistantUiStore((state) => state.reviewTrade);
   const close = () => openDialog(null);
+  const review = () => {
+    reviewTrade(draft.id);
+    openPanel("assistant");
+    close();
+  };
 
   const save = () => {
     const trade = validate();
@@ -69,6 +77,11 @@ function TradeForm({ initial, editing }: { initial: TradeDraft; editing: boolean
               }}
             >
               Delete
+            </Button>
+          ) : null}
+          {editing ? (
+            <Button type="button" variant="ghost" size="sm" onClick={review}>
+              Review with assistant
             </Button>
           ) : null}
           <span className="flex-1" />

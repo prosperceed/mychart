@@ -112,6 +112,7 @@ export const trades = pgTable(
       .notNull(),
     stopLoss: numeric("stop_loss", { precision: 20, scale: 8 }),
     takeProfit: numeric("take_profit", { precision: 20, scale: 8 }),
+    stopChanges: jsonb("stop_changes").$type<Array<{ at: number; from: string | null; to: string | null }>>().default([]).notNull(),
     initialRiskAmount: numeric("initial_risk_amount", {
       precision: 20,
       scale: 8,

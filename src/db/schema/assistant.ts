@@ -2,10 +2,12 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { profiles } from "./users";
@@ -16,6 +18,12 @@ export const reviewSeverityEnum = pgEnum("review_severity", [
   "critical",
 ]);
 
+export const aiReportKindEnum = pgEnum("ai_report_kind", ["weekly", "trade"]);
+
+export const aiUsageFeatureEnum = pgEnum("ai_usage_feature", ["weekly_review", "trade_review", "chat"]);
+
+export const aiUsageStatusEnum = pgEnum("ai_usage_status", ["ok", "error", "cached", "limited", "refused"]);
+
 export const aiReports = pgTable(
   "ai_reports",
   {
@@ -23,6 +31,10 @@ export const aiReports = pgTable(
     profileId: uuid("profile_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
+    kind: aiReportKindEnum("kind").default("weekly").notNull(),
+    cacheKey: text("cache_key"),
+    tradeId: text("trade_id"),
+    content: jsonb("content").$type<unknown>(),
     periodStart: timestamp("period_start", { withTimezone: true }).notNull(),
     periodEnd: timestamp("period_end", { withTimezone: true }).notNull(),
     tradesAnalyzed: integer("trades_analyzed").default(0).notNull(),
@@ -44,6 +56,30 @@ export const aiReports = pgTable(
       table.profileId,
       table.createdAt,
     ),
+    uniqueIndex("ai_reports_profile_cache_key_idx").on(table.profileId, table.cacheKey),
+  ],
+);
+
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    feature: aiUsageFeatureEnum("feature").notNull(),
+    status: aiUsageStatusEnum("status").notNull(),
+    model: text("model"),
+    inputTokens: integer("input_tokens").default(0).notNull(),
+    outputTokens: integer("output_tokens").default(0).notNull(),
+    estimatedCostUsd: numeric("estimated_cost_usd", { precision: 12, scale: 6 }),
+    latencyMs: integer("latency_ms"),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("ai_usage_profile_created_idx").on(table.profileId, table.createdAt),
+    index("ai_usage_created_idx").on(table.createdAt),
   ],
 );
 
