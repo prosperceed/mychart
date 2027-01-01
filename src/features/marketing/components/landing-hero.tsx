@@ -3,8 +3,6 @@ import { HeroBackdrop } from "./hero-backdrop";
 import { HeroStage } from "./hero-stage";
 import { Reveal } from "./motion/reveal";
 
-const PROOF_POINTS = ["Crypto, forex, stocks and indices", "Every number from tested code", "No signals, ever"];
-
 export function LandingHero() {
   return (
     <section className="relative w-full overflow-hidden">
@@ -42,17 +40,6 @@ export function LandingHero() {
                 See how it works
               </Link>
             </div>
-          </Reveal>
-
-          <Reveal immediate delay={0.3} y={10}>
-            <ul className="mt-10 flex flex-col gap-2 text-[0.8125rem] text-fg-muted sm:flex-row sm:flex-wrap sm:gap-x-5">
-              {PROOF_POINTS.map((point) => (
-                <li key={point} className="flex items-center gap-2">
-                  <span className="h-1 w-1 rounded-full bg-accent" aria-hidden="true" />
-                  {point}
-                </li>
-              ))}
-            </ul>
           </Reveal>
         </div>
 

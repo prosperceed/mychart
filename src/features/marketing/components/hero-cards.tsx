@@ -1,11 +1,17 @@
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { PreviewChart } from "./preview-chart";
 
+const PAIRS = ["EUR/USD", "GBP/USD", "USD/JPY"];
+
 export function ChartCardBody() {
   return (
     <>
-      <div className="mb-2 flex items-center gap-1.5 font-mono text-[0.5625rem] text-fg-muted">
-        <span className="font-semibold text-fg">BTC/USDT</span>
+      <div className="mb-2 flex items-center gap-1 font-mono text-[0.5625rem] text-fg-muted">
+        {PAIRS.map((pair, index) => (
+          <span key={pair} className={index === 0 ? "rounded bg-fg px-1.5 py-0.5 font-semibold text-bg" : "rounded px-1.5 py-0.5"}>
+            {pair}
+          </span>
+        ))}
         <span className="rounded bg-surface-subtle px-1.5 py-0.5">4h</span>
         <span className="ml-auto flex items-center gap-1">
           <span className="h-1.5 w-1.5 rounded-full bg-accent motion-safe:animate-pulse" aria-hidden="true" />
@@ -32,7 +38,7 @@ export function RecordCardBody() {
     <>
       <div className="flex items-center justify-between rounded-xl border border-border bg-surface/70 px-3 py-2">
         <span className="text-[0.6875rem] text-fg">
-          <span className="font-semibold">Long</span> <span className="text-fg-muted">· BTC/USDT</span>
+          <span className="font-semibold">Long</span> <span className="text-fg-muted">· EUR/USD</span>
         </span>
         <span className="flex items-center gap-1 rounded-full bg-accent-tint px-2 py-0.5 text-[0.5625rem] font-semibold text-accent">
           <CheckCircleIcon className="h-3 w-3" aria-hidden="true" />

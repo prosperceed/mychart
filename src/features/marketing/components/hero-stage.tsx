@@ -53,7 +53,7 @@ export function HeroStage() {
           <HabitCardBody />
         </HeroCard>
         <figcaption className="sr-only">
-          Three cards: a chart with a long position shading toward its target, the trade logged from it closing at the target, and the assistant&apos;s habit findings.
+          Three cards: a EUR/USD chart with a long position shading toward its target, the trade logged from it closing at the target, and the assistant&apos;s habit findings.
         </figcaption>
       </figure>
     </div>
