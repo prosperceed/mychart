@@ -25,9 +25,16 @@ const serverEnvSchema = z.object({
   OANDA_API_TOKEN: optional(z.string().min(20, "OANDA_API_TOKEN looks too short")),
   OANDA_ACCOUNT_ID: optional(z.string().regex(/^[0-9-]{5,40}$/, "OANDA_ACCOUNT_ID looks like 101-004-1234567-001")),
   OANDA_ENVIRONMENT: z.enum(["practice", "live"]).default("practice"),
+  FOREXCOM_USERNAME: optional(z.string().min(6, "FOREXCOM_USERNAME must be 6 to 20 characters").max(20)),
+  FOREXCOM_PASSWORD: optional(z.string().min(6, "FOREXCOM_PASSWORD must be 6 to 20 characters").max(20)),
+  FOREXCOM_APP_KEY: optional(z.string().min(1)),
+  FOREXCOM_API_URL: z.url().default("https://ciapi.cityindex.com"),
 }).refine((env) => Boolean(env.OANDA_API_TOKEN) === Boolean(env.OANDA_ACCOUNT_ID), {
   message: "Set both OANDA_API_TOKEN and OANDA_ACCOUNT_ID, or neither",
   path: ["OANDA_ACCOUNT_ID"],
+}).refine((env) => new Set([Boolean(env.FOREXCOM_USERNAME), Boolean(env.FOREXCOM_PASSWORD), Boolean(env.FOREXCOM_APP_KEY)]).size === 1, {
+  message: "Set FOREXCOM_USERNAME, FOREXCOM_PASSWORD and FOREXCOM_APP_KEY together, or none of them",
+  path: ["FOREXCOM_APP_KEY"],
 });
 
 const clientEnvSchema = z.object({

@@ -43,7 +43,7 @@ type MarketItem = Pick<Instrument, "source" | "symbol"> & Partial<Pick<Instrumen
 
 export function isMarketOpen(item: MarketItem, now = Date.now()): boolean {
   if (item.source === "gateio" || item.assetClass === "crypto") return true;
-  if (item.source === "oanda" || isInterchangeable(item) || item.assetClass === "forex" || item.assetClass === "commodities") {
+  if (item.source === "oanda" || item.source === "forexcom" || isInterchangeable(item) || item.assetClass === "forex" || item.assetClass === "commodities") {
     return roundTheClockWeek(now);
   }
   if (!item.assetClass) return true;

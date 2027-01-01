@@ -78,4 +78,5 @@ export const SOURCE_LABELS: Record<Instrument["source"], string> = {
   gateio: "Gate.io",
   twelvedata: "Twelve Data",
   oanda: "OANDA",
+  forexcom: "FOREX.com",
 };

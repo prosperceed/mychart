@@ -33,12 +33,13 @@ export type AssetClass =
   | "etf"
   | "commodities";
 
-export type MarketSourceId = "gateio" | "twelvedata" | "oanda";
+export type MarketSourceId = "gateio" | "twelvedata" | "oanda" | "forexcom";
 
-export type ProviderChoice = "auto" | "oanda" | "twelvedata";
+export type ProviderChoice = "auto" | "oanda" | "forexcom" | "twelvedata";
 
 export interface ProviderAvailability {
   oanda: boolean;
+  forexcom: boolean;
 }
 
 export interface Instrument {

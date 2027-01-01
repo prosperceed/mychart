@@ -8,19 +8,20 @@ import { useChartServices } from "../../providers/chart-services";
 import { SettingSection } from "../../settings/setting-row";
 
 interface Option {
-  value: ProviderChoice | "forexcom";
+  value: ProviderChoice;
   label: string;
   detail: string;
-  needsOanda?: boolean;
-  soon?: boolean;
+  needs?: "oanda" | "forexcom";
 }
 
 const OPTIONS: Option[] = [
-  { value: "auto", label: "Automatic", detail: "OANDA when it is set up, otherwise Twelve Data" },
-  { value: "oanda", label: "OANDA", detail: "Live streaming prices and long history. Free practice account", needsOanda: true },
+  { value: "auto", label: "Automatic", detail: "OANDA, then FOREX.com, then Twelve Data, whichever is set up first" },
+  { value: "oanda", label: "OANDA", detail: "Live streaming prices and long history. Free practice account", needs: "oanda" },
+  { value: "forexcom", label: "FOREX.com", detail: "Prices every 10 seconds and 4,000 candles of history per load", needs: "forexcom" },
   { value: "twelvedata", label: "Twelve Data", detail: "Updates every 1 to 5 minutes. Free plan allows 800 requests a day" },
-  { value: "forexcom", label: "FOREX.com", detail: "Needs an API key from FOREX.com support", soon: true },
 ];
+
+const NAMES = { oanda: "OANDA", forexcom: "FOREX.com", twelvedata: "Twelve Data" } as const;
 
 export function DataTab() {
   const choice = useAppearanceStore((state) => state.appearance.data.provider);
@@ -33,7 +34,7 @@ export function DataTab() {
       <SettingSection title="Forex and metals provider">
         <div role="radiogroup" aria-label="Forex and metals provider" className="space-y-1.5 pt-1">
           {OPTIONS.map((option) => {
-            const disabled = option.soon || (option.needsOanda && !routing.available.oanda);
+            const disabled = option.needs !== undefined && !routing.available[option.needs];
             const checked = option.value === choice;
             return (
               <button
@@ -42,7 +43,7 @@ export function DataTab() {
                 role="radio"
                 aria-checked={checked}
                 disabled={disabled}
-                onClick={() => option.value !== "forexcom" && update("data", { provider: option.value })}
+                onClick={() => update("data", { provider: option.value })}
                 className={cn(
                   "flex w-full items-start gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-55",
                   checked ? "border-accent bg-accent-tint" : "border-border hover:bg-surface-subtle",
@@ -52,8 +53,7 @@ export function DataTab() {
                 <span className="min-w-0">
                   <span className="flex items-center gap-2 text-[0.8125rem] font-medium">
                     {option.label}
-                    {option.soon ? <span className="rounded bg-surface-subtle px-1.5 py-0.5 text-[0.625rem] font-medium text-fg-subtle">Coming soon</span> : null}
-                    {option.needsOanda && !routing.available.oanda ? (
+                    {disabled ? (
                       <span className="rounded bg-surface-subtle px-1.5 py-0.5 text-[0.625rem] font-medium text-fg-subtle">Not set up</span>
                     ) : null}
                   </span>
@@ -65,9 +65,9 @@ export function DataTab() {
         </div>
       </SettingSection>
       <p className="rounded-xl bg-surface-subtle px-3.5 py-3 text-[0.75rem] leading-relaxed text-fg-muted">
-        Currency pairs and metals now come from {active === "oanda" ? "OANDA" : "Twelve Data"}. Crypto always comes from Gate.io,
-        stocks and ETFs from Twelve Data, and OANDA&apos;s own index and commodity markets from OANDA.
-        {routing.available.oanda ? "" : " To use OANDA, the server needs OANDA_API_TOKEN and OANDA_ACCOUNT_ID."}
+        Currency pairs and metals now come from {NAMES[active]}. Crypto always comes from Gate.io, stocks and ETFs from Twelve Data, and
+        markets found only on OANDA or FOREX.com come from that provider. You can switch at any time; your watchlist, drawings and alerts stay
+        as they are.
       </p>
     </div>
   );

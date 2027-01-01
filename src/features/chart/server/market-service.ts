@@ -13,6 +13,9 @@ import type {
 import { fetchCandles } from "./candle-source";
 import { fetchGateInstruments, fetchGateQuote } from "./gateio-source";
 import { capture, type ApiResult } from "@/lib/server/api-result";
+import { isForexComConfigured } from "./forexcom/forexcom-config";
+import { fetchForexComInstruments } from "./forexcom/forexcom-markets";
+import { fetchForexComQuote } from "./forexcom/forexcom-source";
 import { isOandaConfigured } from "./oanda/oanda-config";
 import { fetchOandaInstruments, fetchOandaQuote } from "./oanda/oanda-source";
 import { fetchTwelveDataQuote, searchTwelveData } from "./twelvedata-source";
@@ -45,7 +48,7 @@ export async function getLatestCandles(
   return result;
 }
 
-const QUOTES = { gateio: fetchGateQuote, oanda: fetchOandaQuote, twelvedata: fetchTwelveDataQuote } satisfies Record<MarketSourceId, unknown>;
+const QUOTES = { gateio: fetchGateQuote, oanda: fetchOandaQuote, forexcom: fetchForexComQuote, twelvedata: fetchTwelveDataQuote } satisfies Record<MarketSourceId, unknown>;
 
 export async function getQuote(source: MarketSourceId, symbol: string): Promise<Quote | null> {
   "use cache";
@@ -63,6 +66,12 @@ async function getCryptoInstruments(): Promise<Instrument[]> {
   "use cache";
   cacheLife("hours");
   return fetchGateInstruments();
+}
+
+async function searchForexComCached(query: string): Promise<Instrument[]> {
+  "use cache";
+  cacheLife("hours");
+  return fetchForexComInstruments(query);
 }
 
 async function searchTwelveDataCached(query: string): Promise<Instrument[]> {
@@ -88,15 +97,16 @@ export async function searchInstruments(rawQuery: string): Promise<Instrument[]>
     return INSTRUMENTS;
   }
 
-  const [crypto, oanda, external] = await Promise.all([
+  const [crypto, oanda, forexcom, external] = await Promise.all([
     getCryptoInstruments().catch(() => []),
     isOandaConfigured() ? getOandaInstruments().catch(() => []) : [],
+    isForexComConfigured() && query.length >= 2 ? searchForexComCached(rawQuery.trim()).catch(() => []) : [],
     query.length >= 2 ? searchTwelveDataCached(rawQuery.trim()).catch(() => []) : [],
   ]);
 
   const seen = new Set<string>();
   const score = rank(query);
-  return [...INSTRUMENTS.filter(matches), ...crypto.filter(matches), ...oanda.filter(matches), ...external]
+  return [...INSTRUMENTS.filter(matches), ...crypto.filter(matches), ...oanda.filter(matches), ...forexcom, ...external]
     .filter((item) => {
       const key = isInterchangeable(item) ? `swappable:${item.symbol}` : `${item.source}:${item.symbol}`;
       if (seen.has(key)) return false;

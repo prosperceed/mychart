@@ -16,7 +16,11 @@ export interface ProviderRouting {
 
 const MINUTE = 60_000;
 
-export function pollIntervalMs(timeframe: Timeframe): number {
+const FAST_POLL_SOURCES = new Set<Instrument["source"]>(["forexcom"]);
+const FAST_POLL_MS = 10_000;
+
+export function pollIntervalMs(timeframe: Timeframe, source?: Instrument["source"]): number {
+  if (source && FAST_POLL_SOURCES.has(source)) return FAST_POLL_MS;
   if (timeframe.endsWith("m") && !timeframe.endsWith("M")) return MINUTE;
   if (timeframe.endsWith("h")) return 2 * MINUTE;
   return 5 * MINUTE;
@@ -31,7 +35,7 @@ function poll(instrument: Instrument, timeframe: Timeframe, onCandle: OnCandle) 
     const candles = await requestCandles({ ...instrument, timeframe, limit: 2 }).catch(() => []);
     if (active) candles.forEach(onCandle);
   };
-  const timer = setInterval(tick, pollIntervalMs(timeframe));
+  const timer = setInterval(tick, pollIntervalMs(timeframe, instrument.source));
   return () => {
     active = false;
     clearInterval(timer);

@@ -40,7 +40,9 @@ export function StatusBar() {
           ? "Market closed"
           : live
             ? "Live"
-            : `Updates every ${pollIntervalMs(timeframe) / 60_000} min`;
+            : pollIntervalMs(timeframe, source) < 60_000
+              ? `Updates every ${pollIntervalMs(timeframe, source) / 1000} s`
+              : `Updates every ${pollIntervalMs(timeframe, source) / 60_000} min`;
 
   return (
     <footer className="flex h-8 shrink-0 items-center gap-3 border-t border-border bg-surface px-3 text-[0.6875rem] text-fg-muted">

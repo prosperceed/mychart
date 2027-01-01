@@ -21,9 +21,12 @@ export function isInterchangeable(item: Routable): boolean {
   return CURRENCIES.has(base) || METALS.has(base);
 }
 
-export function preferredSource(choice: ProviderChoice, available: ProviderAvailability): "oanda" | "twelvedata" {
-  if (choice === "twelvedata" || !available.oanda) return "twelvedata";
-  return "oanda";
+type FxSource = "oanda" | "forexcom" | "twelvedata";
+
+export function preferredSource(choice: ProviderChoice, available: ProviderAvailability): FxSource {
+  if (choice === "oanda" || choice === "forexcom") return available[choice] ? choice : "twelvedata";
+  if (choice === "auto") return available.oanda ? "oanda" : available.forexcom ? "forexcom" : "twelvedata";
+  return "twelvedata";
 }
 
 export function routeSource(item: Routable, choice: ProviderChoice, available: ProviderAvailability): MarketSourceId {

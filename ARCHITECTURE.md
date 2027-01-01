@@ -81,6 +81,15 @@ src/features/chart/
 
 **Providers.** Crypto comes from Gate.io and stocks and ETFs from Twelve Data. Currency pairs and metals can come from OANDA or Twelve Data. The trader picks one in Chart settings › Data (`appearance.data.provider`: `auto`, `oanda` or `twelvedata`). `market/provider-routing.ts` swaps the source only at request time, so watchlists, drawings and alerts keep their saved keys. OANDA's own index and commodity markets are found through search when OANDA is set up. FOREX.com is listed as coming soon: its API needs a key from FOREX.com support and signs in with the account password.
 
+**FOREX.com.** This is optional and enabled by `FOREXCOM_USERNAME`, `FOREXCOM_PASSWORD` and `FOREXCOM_APP_KEY`. StoneX issues the AppKey after you sign its API terms.
+- **Sign-in:** the server logs in with `POST /v2/Session` and keeps the session token for 20 minutes, signing in again on a 401. Requests send `UserName` and `Session` headers.
+- **Markets:** each symbol is resolved to a market ID through `/TradingAPI/market/search`, which needs the client account ID. Market names become app symbols (spaces become dashes).
+- **Candles and quotes:** candles come from `barhistory` and `barhistorybefore` (mid prices, up to 4,000 bars, including the bar still forming). Quotes come from the last two daily bars.
+- **Updates:** charts poll every 10 seconds while the market is open. Live streaming (Lightstreamer) is not used yet.
+- **Credentials:** these credentials can trade, so use a demo account.
+
+Traders choose between OANDA, FOREX.com and Twelve Data in Chart settings › Data. Automatic picks OANDA, then FOREX.com, then Twelve Data, whichever is set up.
+
 **OANDA.** This is optional and enabled by `OANDA_API_TOKEN` and `OANDA_ACCOUNT_ID` (practice or live). Candles and quotes go through REST. Live prices come from one shared upstream pricing stream per server process (`oanda-stream-hub.ts`), relayed to each chart through `/api/market/stream` as server-sent events. The browser builds candles from the ticks (`market/tick-candles.ts`). If the stream is unavailable, the chart falls back to polling.
 
 **Twelve Data allowance.** Every Twelve Data call goes through `withCredits`:
