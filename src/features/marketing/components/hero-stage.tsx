@@ -1,10 +1,9 @@
 "use client";
 
-import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
-import { PreviewAssistant } from "./preview-assistant";
-import { PreviewChart } from "./preview-chart";
+import { HeroCard } from "./hero-card";
+import { ChartCardBody, HabitCardBody, RecordCardBody } from "./hero-cards";
 
 const CALM_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -12,67 +11,51 @@ export function HeroStage() {
   const stageRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: stageRef, offset: ["start start", "end start"] });
+  const ringOuter = useTransform(scrollYProgress, [0, 1], [1, 1.09]);
+  const ringInner = useTransform(scrollYProgress, [0, 1], [1, 1.15]);
   const discY = useTransform(scrollYProgress, [0, 1], [0, 48]);
-  const windowY = useTransform(scrollYProgress, [0, 1], [0, -18]);
-  const noteY = useTransform(scrollYProgress, [0, 1], [0, -36]);
+  const topY = useTransform(scrollYProgress, [0, 1], [0, -28]);
+  const midY = useTransform(scrollYProgress, [0, 1], [0, -12]);
+  const bottomY = useTransform(scrollYProgress, [0, 1], [0, -40]);
 
   return (
-    <div ref={stageRef} className="relative flex min-h-[360px] w-full items-center justify-center md:min-h-[460px]">
+    <div ref={stageRef} className="relative flex min-h-[460px] w-full items-center justify-center md:min-h-[520px] lg:min-h-[560px]">
+      <motion.div
+        aria-hidden="true"
+        style={prefersReduced ? undefined : { scale: ringOuter }}
+        className="pointer-events-none absolute top-1/2 right-[-8%] h-[500px] w-[500px] -translate-y-1/2 rounded-full border border-ring-line md:h-[600px] md:w-[600px]"
+      />
+      <motion.div
+        aria-hidden="true"
+        style={prefersReduced ? undefined : { scale: ringInner }}
+        className="pointer-events-none absolute top-1/2 right-0 h-[390px] w-[390px] -translate-y-1/2 rounded-full border border-ring-line md:h-[470px] md:w-[470px]"
+      />
       <motion.div
         aria-hidden="true"
         style={prefersReduced ? undefined : { y: discY }}
         initial={{ opacity: 0, scale: 0.92 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.9, ease: CALM_EASE }}
-        className="pointer-events-none absolute top-1/2 right-[4%] h-[300px] w-[300px] -translate-y-1/2 rounded-full bg-accent-soft/70 blur-[2px] md:h-[380px] md:w-[380px]"
+        className="pointer-events-none absolute top-1/2 right-[6%] h-[280px] w-[280px] -translate-y-1/2 rounded-full bg-accent-soft/80 md:h-[340px] md:w-[340px]"
       />
-      <div aria-hidden="true" className="pointer-events-none absolute top-1/2 right-[-6%] h-[520px] w-[520px] -translate-y-1/2 rounded-full border border-ring-line" />
+      <svg aria-hidden="true" viewBox="0 0 40 400" className="pointer-events-none absolute top-1/2 left-[6%] hidden h-[380px] -translate-y-1/2 sm:block">
+        <path d="M20 10 C 4 110, 36 190, 20 290 S 8 360, 20 390" fill="none" className="stroke-fg-subtle/40" strokeWidth="1" strokeDasharray="2 5" />
+      </svg>
 
-      <motion.figure
-        style={prefersReduced ? undefined : { y: windowY }}
-        initial={{ opacity: 0, y: 28 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, delay: 0.12, ease: CALM_EASE }}
-        className="glass-panel relative z-10 w-full max-w-[540px] overflow-hidden rounded-2xl shadow-[0_40px_80px_-40px_rgba(0,0,0,0.45)]"
-      >
-        <div className="flex h-9 items-center gap-2 border-b border-border px-3">
-          <span className="flex gap-1" aria-hidden="true">
-            {[0, 1, 2].map((dot) => (
-              <span key={dot} className="h-2 w-2 rounded-full bg-border-strong" />
-            ))}
-          </span>
-          <span className="ml-2 font-mono text-[0.625rem] font-semibold text-fg">BTC/USDT</span>
-          <span className="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-[0.5625rem] text-fg-muted">4h</span>
-          <span className="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-[0.5625rem] text-fg-muted">Long position</span>
-          <span className="ml-auto flex items-center gap-1 font-mono text-[0.5625rem] text-fg-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-            Live
-          </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_10.5rem]">
-          <div className="p-3">
-            <PreviewChart />
-          </div>
-          <div className="hidden border-l border-border sm:block">
-            <PreviewAssistant />
-          </div>
-        </div>
-        <figcaption className="sr-only">An illustration of the Mychart workspace: a chart with a long position and the assistant&apos;s habit findings.</figcaption>
-      </motion.figure>
-
-      <motion.div
-        style={prefersReduced ? undefined : { y: noteY }}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.72, delay: 0.4, ease: CALM_EASE }}
-        className="glass-panel absolute bottom-2 left-0 z-20 hidden items-center gap-2.5 rounded-xl px-3.5 py-2.5 shadow-[0_20px_40px_-24px_rgba(0,0,0,0.45)] md:flex"
-      >
-        <CheckCircleIcon className="h-4 w-4 text-accent" aria-hidden="true" />
-        <span className="text-[0.6875rem] leading-tight">
-          <span className="block font-semibold text-fg">Trade logged from the position</span>
-          <span className="text-fg-muted">Closed itself when the target was hit</span>
-        </span>
-      </motion.div>
+      <figure className="relative z-10 flex w-full max-w-[470px] flex-col gap-4" aria-label="Illustration of the Mychart workspace">
+        <HeroCard title="Chart" tag="Analysis" delay={0.14} drift={topY} className="max-w-[300px] sm:ml-[16%]">
+          <ChartCardBody />
+        </HeroCard>
+        <HeroCard title="Activity record" tag="Trades" delay={0.28} drift={midY} className="max-w-[310px]">
+          <RecordCardBody />
+        </HeroCard>
+        <HeroCard title="Habit review" tag="Assistant" delay={0.42} drift={bottomY} className="max-w-[290px] sm:ml-[12%]">
+          <HabitCardBody />
+        </HeroCard>
+        <figcaption className="sr-only">
+          Three cards: a chart with a long position shading toward its target, the trade logged from it closing at the target, and the assistant&apos;s habit findings.
+        </figcaption>
+      </figure>
     </div>
   );
 }
