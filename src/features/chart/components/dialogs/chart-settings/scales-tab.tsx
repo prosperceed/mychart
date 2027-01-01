@@ -3,7 +3,10 @@
 import { useAppearanceStore } from "../../../store/appearance-store";
 import { useChartStore } from "../../../store/chart-store";
 import type { PriceScaleMode } from "../../../types/engine";
+import { ColorField } from "../../settings/color-field";
 import { Segmented, SettingRow, SettingSection, ToggleRow } from "../../settings/setting-row";
+
+const DEFAULT_SINGLE_COLOR = "#5b8def";
 
 export function ScalesTab() {
   const scales = useAppearanceStore((state) => state.appearance.scales);
@@ -41,6 +44,20 @@ export function ScalesTab() {
       <SettingSection title="Labels">
         <ToggleRow label="Last price line" checked={scales.lastPriceLine} onChange={(lastPriceLine) => update("scales", { lastPriceLine })} />
         <ToggleRow label="Last price label" checked={scales.lastPriceLabel} onChange={(lastPriceLabel) => update("scales", { lastPriceLabel })} />
+        <SettingRow label="Last price colour" hint="One colour stays visible whatever colours your candles use">
+          <Segmented
+            label="Last price colour"
+            value={scales.lastPriceColor ? "single" : "candles"}
+            onChange={(mode) => update("scales", { lastPriceColor: mode === "single" ? (scales.lastPriceColor ?? DEFAULT_SINGLE_COLOR) : null })}
+            options={[
+              { value: "candles", label: "Follow candles" },
+              { value: "single", label: "One colour" },
+            ]}
+          />
+          {scales.lastPriceColor ? (
+            <ColorField label="Last price line colour" value={scales.lastPriceColor} onChange={(lastPriceColor) => update("scales", { lastPriceColor })} />
+          ) : null}
+        </SettingRow>
         <ToggleRow
           label="High and low marks"
           hint="Marks the highest and lowest price on screen"

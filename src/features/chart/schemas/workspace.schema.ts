@@ -44,6 +44,7 @@ export const appearanceSchema = z.object({
   scales: z.object({
     lastPriceLine: z.boolean(),
     lastPriceLabel: z.boolean(),
+    lastPriceColor: hexColor.nullable().default(null),
     highLowMarks: z.boolean(),
     position: z.enum(["left", "right"]),
   }),

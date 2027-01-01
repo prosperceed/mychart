@@ -2,7 +2,7 @@ import type { DeepPartial, Styles } from "klinecharts";
 import type { ChartAppearance } from "../types/appearance";
 import type { ChartType, EngineTheme } from "../types/engine";
 import { candleLegend } from "./klinechart-legend";
-import { alpha, PALETTE } from "./klinechart-theme";
+import { alpha, PALETTE, readableOn } from "./klinechart-theme";
 
 const CANDLE_TYPES = {
   candle: "candle_solid",
@@ -71,11 +71,17 @@ export function buildStyles({ theme, chartType, font, appearance }: StyleInput):
         low: { show: scales.highLowMarks, color: text, textFamily: font },
         last: {
           show: scales.lastPriceLine || scales.lastPriceLabel,
-          upColor: symbol.body.up,
-          downColor: symbol.body.down,
-          noChangeColor: text,
+          upColor: scales.lastPriceColor ?? symbol.body.up,
+          downColor: scales.lastPriceColor ?? symbol.body.down,
+          noChangeColor: scales.lastPriceColor ?? text,
           line: { show: scales.lastPriceLine },
-          text: { show: scales.lastPriceLabel, family: font, size: 11, borderRadius: 3 },
+          text: {
+            show: scales.lastPriceLabel,
+            family: font,
+            size: 11,
+            borderRadius: 3,
+            ...(scales.lastPriceColor ? { color: readableOn(scales.lastPriceColor) } : {}),
+          },
         },
       },
       tooltip: {

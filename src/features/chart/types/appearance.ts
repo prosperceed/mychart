@@ -25,6 +25,7 @@ export interface ChartAppearance {
   scales: {
     lastPriceLine: boolean;
     lastPriceLabel: boolean;
+    lastPriceColor: string | null;
     highLowMarks: boolean;
     position: "left" | "right";
   };
@@ -69,6 +70,7 @@ export const DEFAULT_APPEARANCE: ChartAppearance = {
   scales: {
     lastPriceLine: true,
     lastPriceLabel: true,
+    lastPriceColor: null,
     highLowMarks: true,
     position: "right",
   },
