@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { createMarketDataProvider, type ProviderRouting } from "../../market/market-provider";
-import { createLocalChartStorage } from "../../persistence/local-chart-storage";
+import { createSyncedChartStorage } from "../../persistence/synced-chart-storage";
 import { useAppearanceStore } from "../../store/appearance-store";
 import type { ChartEngine } from "../../types/engine";
 import type { MarketDataProvider, ProviderAvailability } from "../../types/market";
@@ -29,7 +29,7 @@ export function ChartServicesProvider({ userId, availability, children }: ChartS
   const choice = useAppearanceStore((state) => state.appearance.data.provider);
   const routing = useMemo(() => ({ choice, available: availability }), [choice, availability]);
   const provider = useMemo(() => createMarketDataProvider(routing), [routing]);
-  const storage = useMemo(() => createLocalChartStorage(userId), [userId]);
+  const storage = useMemo(() => createSyncedChartStorage(userId), [userId]);
   const value = useMemo(
     () => ({ engine, setEngine, provider, routing, storage }),
     [engine, provider, routing, storage],

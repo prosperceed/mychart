@@ -4,6 +4,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -167,4 +168,17 @@ export const drawings = pgTable(
     index("drawings_profile_symbol_idx").on(table.profileId, table.symbol),
     index("drawings_layout_created_idx").on(table.layoutId, table.createdAt),
   ],
+);
+
+export const workspaceDocuments = pgTable(
+  "workspace_documents",
+  {
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    data: jsonb("data").$type<unknown>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.profileId, table.key] })],
 );

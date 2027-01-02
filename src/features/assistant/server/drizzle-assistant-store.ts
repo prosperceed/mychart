@@ -2,20 +2,13 @@ import "server-only";
 import { and, count, eq, gte, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { aiReports, aiUsage, habitObservations } from "@/db/schema/assistant";
-import { profiles } from "@/db/schema/users";
+import { profileIdFor } from "@/features/auth/server/profile";
 import type { AssistantStore } from "./assistant-store";
 
 const COUNTED = ["ok", "error"] as const;
 
 export const drizzleAssistantStore: AssistantStore = {
-  async profileId(session) {
-    const [row] = await getDb()
-      .insert(profiles)
-      .values({ authUserId: session.userId, email: session.email, displayName: session.displayName })
-      .onConflictDoUpdate({ target: profiles.authUserId, set: { updatedAt: new Date() } })
-      .returning({ id: profiles.id });
-    return row.id;
-  },
+  profileId: profileIdFor,
 
   async countUsage(profileId, features, since) {
     const [row] = await getDb()

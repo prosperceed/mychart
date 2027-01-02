@@ -7,7 +7,7 @@ import { ApiError } from "./api-error";
 export async function handleApiRequest<S extends z.ZodType>(
   request: Request,
   schema: S,
-  run: (query: z.infer<S>) => Promise<unknown>,
+  run: (query: z.infer<S>, session: AuthSession) => Promise<unknown>,
 ): Promise<Response> {
   const session = await getSession();
   if (!session) {
@@ -21,7 +21,7 @@ export async function handleApiRequest<S extends z.ZodType>(
   }
 
   try {
-    return Response.json(await run(parsed.data));
+    return Response.json(await run(parsed.data, session));
   } catch (error) {
     if (error instanceof ApiError) {
       return Response.json({ error: error.message }, { status: error.status });
@@ -37,13 +37,14 @@ export async function handleJsonPost<S extends z.ZodType>(
   request: Request,
   schema: S,
   run: (body: z.infer<S>, session: AuthSession) => Promise<unknown>,
+  maxBytes = MAX_BODY_BYTES,
 ): Promise<Response> {
   const session = await getSession();
   if (!session) {
     return Response.json({ error: "Sign in to continue." }, { status: 401 });
   }
   const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) {
+  if (text.length > maxBytes) {
     return Response.json({ error: "That request is too large." }, { status: 413 });
   }
   let json: unknown = null;
