@@ -4,6 +4,7 @@ import type { Drawing, DrawingPoint, DrawingStyle, DrawingTool, MagnetMode } fro
 import type { EngineEvents } from "./engine-events";
 import { OVERLAY_NAMES } from "./klinechart-overlays";
 import { defaultPositionPoints } from "./overlays/position-overlays";
+import { straighten } from "./overlays/straighten";
 import { fixedPoints, toDrawing, toPoints } from "./drawing-records";
 import { emphasisHandlers } from "./overlay-emphasis";
 import { overlayStyles, readExtend } from "./overlays/style";
@@ -85,6 +86,15 @@ export class DrawingController {
     const extend = current ? readExtend(current) : {};
     this.chart.overrideOverlay({ id, extendData: { ...extend, tool, style }, styles: overlayStyles(style) });
     this.changed();
+  }
+
+  straighten(id: string) {
+    const drawing = this.find(id);
+    const overlay = this.chart.getOverlays({ id })[0];
+    if (!drawing || !overlay) return;
+    const pixels = this.chart.convertToPixel(toPoints(drawing.points), { paneId: overlay.paneId }) as Array<{ x: number; y: number }>;
+    this.movePoints(id, straighten(drawing.points, pixels));
+    this.events.emit("drawingSelect", this.find(id));
   }
 
   movePoints(id: string, points: DrawingPoint[]) {

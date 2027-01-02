@@ -127,6 +127,8 @@ export class KLineChartEngine implements ChartEngine {
 
   moveDrawing(id: string, points: DrawingPoint[]) { this.drawings.movePoints(id, points); }
 
+  straightenDrawing(id: string) { this.drawings.straighten(id); }
+
   removeDrawing(id: string) { this.drawings.remove(id); }
 
   setDrawingsVisible(visible: boolean) { this.drawings.setVisible(visible); }

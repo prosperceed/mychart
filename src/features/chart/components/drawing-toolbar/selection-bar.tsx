@@ -1,13 +1,15 @@
 "use client";
 
-import { BellIcon, Cog6ToothIcon, EllipsisVerticalIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { BellIcon, Cog6ToothIcon, EllipsisVerticalIcon, MinusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { PositionTradeButton } from "@/features/trades/components/position-trade-button";
 import { POSITION_TOOLS } from "@/features/trades/position/draft-from-position";
 import { cn } from "@/lib/utils";
 import { TOOL_META } from "../../data/drawing-tools";
 import { TOOL_CAPABILITIES } from "../../data/tool-styles";
 import type { ChartActions } from "../../hooks/use-chart-actions";
+import { STRAIGHTENABLE } from "../../engine/overlays/straighten";
 import { useDraggable } from "../../hooks/use-draggable";
+import { useChartServices } from "../providers/chart-services";
 import { useDrawingEditor } from "../../hooks/use-drawing-editor";
 import { useDrawingStore } from "../../store/drawing-store";
 import { useWorkspaceStore } from "../../store/workspace-store";
@@ -30,6 +32,7 @@ function SelectionCard({ selected, actions }: { selected: Drawing; actions: Char
   const openAlertDialog = useWorkspaceStore((state) => state.openAlertDialog);
   const update = useDrawingEditor(selected);
   const { ref, handleProps } = useDraggable(POSITION_KEY);
+  const { engine } = useChartServices();
   const caps = TOOL_CAPABILITIES[selected.tool];
   const { style } = selected;
 
@@ -105,6 +108,11 @@ function SelectionCard({ selected, actions }: { selected: Drawing; actions: Char
         />
       ) : null}
       <span className="mx-0.5 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
+      {STRAIGHTENABLE.has(selected.tool) ? (
+        <ToolbarButton label="Straighten line" hint="Or hold Shift while drawing" onClick={() => engine?.straightenDrawing(selected.id)}>
+          <MinusIcon className="h-4 w-4" aria-hidden="true" />
+        </ToolbarButton>
+      ) : null}
       {POSITION_TOOLS.has(selected.tool) ? <PositionTradeButton drawing={selected} /> : null}
       {ALERTABLE.has(selected.tool) ? (
         <ToolbarButton label="Add alert at this line" onClick={() => openAlertDialog({ price: selected.points[0]?.price })}>

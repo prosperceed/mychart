@@ -1,5 +1,6 @@
 import type { OverlayTemplate } from "klinecharts";
 import { extendLine } from "./geometry";
+import { keepLevelWithShift } from "./straighten";
 import { lineEnds, lineWithText, readStyle } from "./style";
 
 const base = {
@@ -12,6 +13,8 @@ export const lineOverlay: OverlayTemplate = {
   ...base,
   name: "mcLine",
   totalStep: 3,
+  performEventMoveForDrawing: keepLevelWithShift,
+  performEventPressedMove: keepLevelWithShift,
   createPointFigures: ({ coordinates, overlay, bounding }) => {
     if (coordinates.length < 2) return [];
     const style = readStyle(overlay);
