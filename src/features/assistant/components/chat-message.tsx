@@ -2,7 +2,10 @@
 
 import { StreamingText } from "@/components/aicss/streaming-text/StreamingText";
 import { TextResponse } from "@/components/aicss/text-response/TextResponse";
-import type { ChatTurn } from "../hooks/use-assistant-chat";
+interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
 import { AssistantAvatar } from "./assistant-avatar";
 import { CopyButton } from "./copy-button";
 import { ThinkingIndicator } from "./thinking-indicator";

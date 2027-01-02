@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { useChartStore } from "@/features/chart/store/chart-store";
 import { useFeedStore } from "@/features/chart/store/feed-store";
-import { useAssistantUiStore } from "@/features/assistant/store/assistant-ui-store";
+import { useAssistantStore } from "@/features/assistant/store/assistant-store";
 import { useWorkspaceStore } from "@/features/chart/store/workspace-store";
 import { blankDraft, draftFromTrade, useTradeDraft, type TradeDraft } from "../hooks/use-trade-draft";
 import { useTradeMutations, useTrades } from "../hooks/use-trades";
@@ -30,7 +30,7 @@ function TradeForm({ initial, editing }: { initial: TradeDraft; editing: boolean
   const { saveTrades, deleteTrade } = useTradeMutations();
   const openDialog = useWorkspaceStore((state) => state.openDialog);
   const openPanel = useWorkspaceStore((state) => state.openPanel);
-  const reviewTrade = useAssistantUiStore((state) => state.reviewTrade);
+  const reviewTrade = useAssistantStore((state) => state.reviewTrade);
   const close = () => openDialog(null);
   const review = () => {
     reviewTrade(draft.id);

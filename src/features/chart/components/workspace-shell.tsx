@@ -13,6 +13,9 @@ import { DialogHost } from "./dialogs/dialog-host";
 import { DrawingToolbar } from "./drawing-toolbar/drawing-toolbar";
 import { ChartServicesProvider } from "./providers/chart-services";
 import { SidePanel } from "./side-panel/side-panel";
+import dynamic from "next/dynamic";
+import { ViewerProvider } from "@/features/auth/components/viewer-provider";
+import { useAssistantStore } from "@/features/assistant/store/assistant-store";
 import { useCompactLayout } from "../hooks/use-compact-layout";
 import { useDocumentTitle } from "../hooks/use-document-title";
 import { useExpandedChartSync } from "../hooks/use-expanded-chart";
@@ -24,6 +27,8 @@ import { MobileView } from "./mobile/mobile-view";
 import { StatusBar } from "./status-bar/status-bar";
 import { TopBar } from "./top-bar/top-bar";
 import type { ProviderAvailability } from "../types/market";
+
+const AssistantOverlay = dynamic(() => import("@/features/assistant/components/assistant-overlay").then((mod) => mod.AssistantOverlay));
 
 interface WorkspaceShellProps {
   userId: string;
@@ -41,6 +46,7 @@ function WorkspaceLayout({ displayName }: { displayName: string }) {
   useDocumentTitle();
   const { compact, landscape } = useCompactLayout();
   const expanded = useMobileStore((state) => state.expanded);
+  const assistantExpanded = useAssistantStore((state) => state.expanded);
   useMobileHistory(compact);
   useExpandedChartSync();
   const chrome = !expanded;
@@ -59,6 +65,7 @@ function WorkspaceLayout({ displayName }: { displayName: string }) {
         {compact && landscape && chrome ? <MobileNav vertical /> : null}
         {compact ? <MobileView /> : null}
         <ExpandControls />
+        {assistantExpanded && !compact ? <AssistantOverlay /> : null}
       </div>
       {chrome && !(compact && landscape) ? <StatusBar /> : null}
       {compact && !landscape && chrome ? <MobileNav vertical={false} /> : null}
@@ -72,7 +79,9 @@ export function WorkspaceShell({ userId, displayName, availability }: WorkspaceS
     <TooltipProvider delayDuration={350} skipDelayDuration={150}>
       <ChartServicesProvider userId={userId} availability={availability}>
         <TradesServicesProvider userId={userId}>
-          <WorkspaceLayout displayName={displayName} />
+          <ViewerProvider displayName={displayName}>
+            <WorkspaceLayout displayName={displayName} />
+          </ViewerProvider>
         </TradesServicesProvider>
       </ChartServicesProvider>
     </TooltipProvider>
