@@ -20,6 +20,12 @@ export function useChartActions() {
         const next = drawings().redo();
         if (next) engine?.setDrawings(next);
       },
+      nudgeSelected(step: { bars: number; pixels: number }): boolean {
+        const selected = drawings().selected;
+        if (!selected || !engine) return false;
+        engine.nudgeDrawing(selected.id, step);
+        return true;
+      },
       removeSelected() {
         const selected = drawings().selected;
         if (!selected) return;

@@ -69,6 +69,7 @@ export interface ChartEngine {
   updateDrawing(id: string, style: DrawingStyle): void;
   moveDrawing(id: string, points: DrawingPoint[]): void;
   straightenDrawing(id: string): void;
+  nudgeDrawing(id: string, step: { bars: number; pixels: number }): void;
   removeDrawing(id: string): void;
   setDrawingsVisible(visible: boolean): void;
   setDrawingsLocked(locked: boolean): void;

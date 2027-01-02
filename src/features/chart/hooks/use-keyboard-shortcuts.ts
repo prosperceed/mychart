@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { TOOL_SHORTCUTS } from "../data/shortcuts";
+import { nudgeFromKey } from "../engine/overlays/nudge";
 import { useDrawingStore } from "../store/drawing-store";
 import { useWorkspaceStore } from "../store/workspace-store";
 import type { DrawingTool } from "../types/engine";
@@ -52,7 +53,20 @@ export function useKeyboardShortcuts(actions: ChartActions) {
         return run(() => workspace.openDialog("symbol", event.key.toUpperCase()));
       }
     };
+    const onArrow = (event: KeyboardEvent) => {
+      const step = nudgeFromKey(event.key, event.shiftKey);
+      if (!step || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isTyping(event.target) || useWorkspaceStore.getState().dialog) return;
+      if (event.target instanceof HTMLElement && event.target.closest("[data-drag-handle]")) return;
+      if (!actions.nudgeSelected(step)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener("keydown", onArrow, { capture: true });
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onArrow, { capture: true });
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [actions]);
 }

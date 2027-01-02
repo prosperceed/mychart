@@ -46,6 +46,7 @@ function SelectionCard({ selected, actions }: { selected: Drawing; actions: Char
         type="button"
         aria-label="Move toolbar. Drag, or use the arrow keys. Double-click to put it back"
         title="Drag to move · double-click to reset"
+        data-drag-handle=""
         {...handleProps}
         className="inline-flex h-8 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-fg-subtle transition-colors hover:bg-surface-subtle hover:text-fg active:cursor-grabbing"
       >

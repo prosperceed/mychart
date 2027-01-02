@@ -129,6 +129,8 @@ export class KLineChartEngine implements ChartEngine {
 
   straightenDrawing(id: string) { this.drawings.straighten(id); }
 
+  nudgeDrawing(id: string, step: { bars: number; pixels: number }) { this.drawings.nudge(id, step); }
+
   removeDrawing(id: string) { this.drawings.remove(id); }
 
   setDrawingsVisible(visible: boolean) { this.drawings.setVisible(visible); }

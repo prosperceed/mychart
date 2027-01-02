@@ -4,6 +4,7 @@ import type { Drawing, DrawingPoint, DrawingStyle, DrawingTool, MagnetMode } fro
 import type { EngineEvents } from "./engine-events";
 import { OVERLAY_NAMES } from "./klinechart-overlays";
 import { defaultPositionPoints } from "./overlays/position-overlays";
+import { nudgePoints, type NudgeStep } from "./overlays/nudge";
 import { straighten } from "./overlays/straighten";
 import { fixedPoints, toDrawing, toPoints } from "./drawing-records";
 import { emphasisHandlers } from "./overlay-emphasis";
@@ -86,6 +87,18 @@ export class DrawingController {
     const extend = current ? readExtend(current) : {};
     this.chart.overrideOverlay({ id, extendData: { ...extend, tool, style }, styles: overlayStyles(style) });
     this.changed();
+  }
+
+  nudge(id: string, step: NudgeStep) {
+    const drawing = this.find(id);
+    const overlay = this.chart.getOverlays({ id })[0];
+    if (!drawing || !overlay || overlay.lock) return;
+    const filter = { paneId: overlay.paneId };
+    const bar = this.chart.getBarSpace().bar;
+    const pixels = this.chart.convertToPixel(toPoints(drawing.points), filter) as Array<{ x: number; y: number }>;
+    const moved = this.chart.convertFromPixel(pixels.map(({ x, y }) => ({ x: x + step.bars * bar, y: y + step.pixels })), filter) as Array<{ timestamp?: number; value?: number }>;
+    this.movePoints(id, nudgePoints(drawing.points, moved, step));
+    this.events.emit("drawingSelect", this.find(id));
   }
 
   straighten(id: string) {
