@@ -1,4 +1,5 @@
 import { registerFigure, utils, type Coordinate } from "klinecharts";
+import { HIT_LINE, hitTolerance, nearPolyline } from "./hit-area";
 
 interface GradientAttrs {
   coordinates: Coordinate[];
@@ -29,6 +30,12 @@ let registered = false;
 export function registerChartFigures() {
   if (registered) return;
   registered = true;
+
+  registerFigure<{ coordinates: Coordinate[] }, Record<string, never>>({
+    name: HIT_LINE,
+    checkEventOn: (coordinate, { coordinates }) => nearPolyline(coordinate, coordinates, hitTolerance()),
+    draw: () => undefined,
+  });
 
   registerFigure<GradientAttrs, GradientStyles>({
     name: "mcGradientPolygon",

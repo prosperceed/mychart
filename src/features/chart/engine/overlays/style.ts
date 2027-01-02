@@ -1,4 +1,5 @@
 import { utils, type Coordinate, type DeepPartial, type Overlay, type OverlayFigure, type OverlayStyle } from "klinecharts";
+import { isTouchScreen } from "./hit-area";
 import { DEFAULT_DRAWING_STYLE, type DrawingStyle, type DrawingTool } from "../../types/engine";
 import { alpha } from "../klinechart-theme";
 import { boxTextAnchor, lineTextAnchor, splitAroundText, type Pt } from "./geometry";
@@ -41,6 +42,7 @@ export function lineDash(style: DrawingStyle): { style: "solid" | "dashed"; dash
 }
 
 export function overlayStyles(style: DrawingStyle): DeepPartial<OverlayStyle> {
+  const touch = isTouchScreen();
   return {
     line: { color: style.color, size: style.lineWidth, ...lineDash(style) },
     point: {
@@ -50,8 +52,8 @@ export function overlayStyles(style: DrawingStyle): DeepPartial<OverlayStyle> {
       activeColor: "#ffffff",
       activeBorderColor: style.color,
       activeBorderSize: 2,
-      radius: 4,
-      activeRadius: 5,
+      radius: touch ? 7 : 4,
+      activeRadius: touch ? 9 : 6,
     },
   };
 }
