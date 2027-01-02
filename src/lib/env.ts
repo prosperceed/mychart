@@ -19,6 +19,8 @@ const serverEnvSchema = z.object({
   AI_DAILY_CHAT_LIMIT: z.coerce.number().int().min(0).default(40),
   AI_REPORT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30_000),
   AI_CHAT_TIMEOUT_MS: z.coerce.number().int().min(1000).default(60_000),
+  AI_DAILY_MARKET_LIMIT: z.coerce.number().int().min(0).default(10),
+  AI_MARKET_TIMEOUT_MS: z.coerce.number().int().min(1000).default(90_000),
   TWELVE_DATA_API_KEY: z.string().min(1, "TWELVE_DATA_API_KEY is required"),
   TWELVE_DATA_CREDITS_PER_MINUTE: z.coerce.number().int().positive().default(8),
   TWELVE_DATA_CREDITS_PER_DAY: z.coerce.number().int().positive().default(800),

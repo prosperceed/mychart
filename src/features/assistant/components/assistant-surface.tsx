@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { buildFactSheet } from "../evidence/build";
 import { useAssistantScope } from "../hooks/use-assistant-scope";
+import { useMarketRequest } from "../hooks/use-market-request";
 import { askAssistant, stopAssistant } from "../hooks/use-assistant-thread";
 import { useAssistantStore } from "../store/assistant-store";
 import { AssistantComposer } from "./assistant-composer";
@@ -11,17 +12,24 @@ import { AssistantGreeting } from "./assistant-greeting";
 import { AssistantThread } from "./assistant-thread";
 
 const STARTERS = ["Which symbols cost me the most?", "Do I trade differently after a loss?", "Which hours of the day work best for me?"];
-const NOTE = "Educational feedback on your own trades, not financial advice.";
+const marketStarters = (symbol: string) => ["What is on the economic calendar this week?", `How has ${symbol} reacted to inflation surprises?`, "What do markets expect from the next central bank meeting?"];
+const NOTES = { trading: "Educational feedback on your own trades, not financial advice.", markets: "Educational context, not financial advice." };
 
 export function AssistantSurface({ roomy }: { roomy: boolean }) {
   const { scope, loading } = useAssistantScope();
   const turns = useAssistantStore((state) => state.turns);
   const error = useAssistantStore((state) => state.error);
+  const mode = useAssistantStore((state) => state.mode);
+  const askMarket = useAssistantStore((state) => state.askMarket);
+  const market = useMarketRequest();
   const facts = useMemo(() => (scope ? buildFactSheet(scope) : null), [scope]);
   const scroller = useRef<HTMLDivElement>(null);
   const ask = (question: string) => {
-    if (facts) void askAssistant(question, facts);
+    if (mode === "markets") askMarket(market.build(question));
+    else if (facts) void askAssistant(question, facts);
   };
+  const starters = mode === "markets" ? marketStarters(market.symbol) : STARTERS;
+  const note = NOTES[mode];
 
   useEffect(() => {
     const element = scroller.current;
@@ -40,13 +48,13 @@ export function AssistantSurface({ roomy }: { roomy: boolean }) {
           <AssistantGreeting roomy={roomy} />
           <div className={width}>{composer}</div>
           <div className={cn("flex flex-wrap justify-center gap-1.5", width)}>
-            {STARTERS.map((starter) => (
+            {starters.map((starter) => (
               <button key={starter} type="button" onClick={() => ask(starter)} className="rounded-full border border-border bg-surface/70 px-3 py-1 text-[0.6875rem] text-fg-muted transition-colors hover:border-border-strong hover:text-fg">
                 {starter}
               </button>
             ))}
           </div>
-          <p className="text-center text-[0.625rem] text-fg-subtle">{NOTE}</p>
+          <p className="text-center text-[0.625rem] text-fg-subtle">{note}</p>
         </div>
       ) : (
         <>
@@ -58,7 +66,7 @@ export function AssistantSurface({ roomy }: { roomy: boolean }) {
           </div>
           <div className={cn("relative shrink-0 pt-2 pb-3", roomy ? "px-8" : "px-3")}>
             <div className={width}>{composer}</div>
-            <p className="mt-2 text-center text-[0.625rem] text-fg-subtle">{NOTE}</p>
+            <p className="mt-2 text-center text-[0.625rem] text-fg-subtle">{note}</p>
           </div>
         </>
       )}

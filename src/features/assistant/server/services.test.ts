@@ -34,12 +34,27 @@ function memoryStore() {
 
 const session = { userId: "u1", email: "t@example.test", displayName: "Test", image: null };
 const stats = { closedTrades: 8, wins: 4, losses: 4, winRate: 0.5, netResult: 10, expectancy: 1.25, profitFactor: 1.2, averageR: null };
+const profile = {
+  closedTrades: 8,
+  topSymbols: [],
+  sessions: [],
+  bestSession: null,
+  setups: [],
+  medianHoldHoursWinners: null,
+  medianHoldHoursLosers: null,
+  plannedRewardToRisk: null,
+  medianRealizedR: null,
+  longShare: null,
+  sizeSpread: null,
+  sizing: "not enough trades" as const,
+};
 const weekly = {
   kind: "weekly" as const,
   currency: "USD",
   timezone: "Etc/UTC",
   habitWindowDays: 90,
   habits: stats,
+  profile,
   findings: [{ pattern: "revenge_trading" as const, status: "found" as const, sampleSize: 4, evidence: ["a", "b"], facts: { quickTrades: 3 }, summary: "Three quick trades." }],
   weekStart: 1,
   weekEnd: 2,
@@ -86,7 +101,7 @@ describe("createReport", () => {
 describe("answerQuestion", () => {
   it("refuses signal requests from code without using the model", async () => {
     const { store, usage } = memoryStore();
-    const facts = { currency: "USD", timezone: "Etc/UTC", habitWindowDays: 90, habits: stats, findings: [], allTime: stats, bySymbol: [], byHour: [], recentTrades: [] };
+    const facts = { currency: "USD", timezone: "Etc/UTC", habitWindowDays: 90, habits: stats, profile, findings: [], allTime: stats, bySymbol: [], byHour: [], recentTrades: [] };
     const response = await answerQuestion(store, session, { messages: [{ role: "user", content: "Should I buy BTC now?" }], facts });
     expect(await response.text()).toMatch(/can't give buy or sell signals/);
     expect(usage.map((entry) => entry.status)).toEqual(["refused"]);

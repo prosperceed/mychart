@@ -42,12 +42,28 @@ export const tradeBriefSchema = z.object({
 
 export const segmentSchema = z.object({ key: label, trades: z.number().int().min(0), winRate: number, netResult: number });
 
+export const styleProfileSchema = z.object({
+  closedTrades: z.number().int().min(0),
+  topSymbols: z.array(segmentSchema).max(5),
+  sessions: z.array(segmentSchema).max(5),
+  bestSession: label.nullable(),
+  setups: z.array(segmentSchema).max(5),
+  medianHoldHoursWinners: number.nullable(),
+  medianHoldHoursLosers: number.nullable(),
+  plannedRewardToRisk: number.nullable(),
+  medianRealizedR: number.nullable(),
+  longShare: number.nullable(),
+  sizeSpread: number.nullable(),
+  sizing: z.enum(["steady", "varies a lot", "not enough trades"]),
+});
+
 const shared = {
   currency: z.string().regex(/^[A-Z0-9]{2,10}$/),
   timezone: z.string().min(1).max(64),
   habitWindowDays: z.number().int().positive().max(3650),
   habits: statsSchema,
   findings: z.array(findingSchema).max(10),
+  profile: styleProfileSchema,
 };
 
 export const weeklyEvidenceSchema = z.object({

@@ -46,8 +46,25 @@ export async function postToGroq(body: Record<string, unknown>, timeoutMs: numbe
   }
   if (response.status === 401 || response.status === 403) throw new ApiError("The assistant is not set up correctly on the server.", 503);
   if (response.status === 429) throw new ApiError("The assistant is busy right now. Try again in a minute.", 429);
-  if (!response.ok) throw new ApiError("The assistant returned an error. Try again.", 502);
+  if (!response.ok) throw new GroqError("The assistant returned an error. Try again.", 502, await errorCode(response));
   return response;
+}
+
+export class GroqError extends ApiError {
+  constructor(
+    message: string,
+    status: number,
+    readonly code: string | null,
+  ) {
+    super(message, status);
+  }
+}
+
+const errorBodySchema = z.object({ error: z.object({ code: z.string() }) });
+
+async function errorCode(response: Response): Promise<string | null> {
+  const parsed = errorBodySchema.safeParse(await response.json().catch(() => null));
+  return parsed.success ? parsed.data.error.code : null;
 }
 
 interface StructuredRequest<S extends z.ZodType> {

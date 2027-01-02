@@ -5,6 +5,7 @@ import { mean, median, previousClosed, round, winRate, byClose } from "../patter
 import { THRESHOLDS } from "../patterns/thresholds";
 import type { ClosedTrade } from "../patterns/types";
 import type { FactSheet, TradeEvidence, WeeklyEvidence } from "../schemas/evidence.schema";
+import { buildStyleProfile, sessionOf } from "../profile/style-profile";
 import { briefOf, statsOf, usualSizes } from "./briefs";
 
 const DAY = 86_400_000;
@@ -21,7 +22,14 @@ function habitScope({ results, timezone, now }: Scope) {
   const since = dayEnd - THRESHOLDS.habitWindowDays * DAY;
   const recent = results.filter((result) => (result.closedAt ?? result.openedAt) >= since);
   const closed = toClosedTrades(recent);
-  return { dayEnd, recent, closed, findings: detectPatterns(closed, timezone), usual: usualSizes(toClosedTrades(results)) };
+  return {
+    dayEnd,
+    recent,
+    closed,
+    findings: detectPatterns(closed, timezone),
+    usual: usualSizes(toClosedTrades(results)),
+    profile: buildStyleProfile(toClosedTrades(results), results),
+  };
 }
 
 const shared = (scope: Scope, habits: ReturnType<typeof habitScope>) => ({
@@ -30,6 +38,7 @@ const shared = (scope: Scope, habits: ReturnType<typeof habitScope>) => ({
   habitWindowDays: THRESHOLDS.habitWindowDays,
   habits: statsOf(habits.recent),
   findings: habits.findings,
+  profile: habits.profile,
 });
 
 export function buildWeeklyEvidence(scope: Scope): WeeklyEvidence {
@@ -43,6 +52,18 @@ export function buildWeeklyEvidence(scope: Scope): WeeklyEvidence {
     weekEnd: habits.dayEnd,
     week: statsOf(week),
     trades: week.slice(-150).map((result) => briefOf(result, habits.usual)),
+  };
+}
+
+function styleComparison(target: ClosedTrade | undefined, result: TradeResult, profile: ReturnType<typeof buildStyleProfile>) {
+  const session = sessionOf(result.openedAt);
+  const setup = profile.setups.find((group) => group.key === result.trade.setup);
+  return {
+    session,
+    inBestSession: profile.bestSession === null ? "no clear best session yet" : profile.bestSession === session,
+    holdVsTypicalWinner: target && profile.medianHoldHoursWinners ? round(target.holdMs / 3_600_000 / profile.medianHoldHoursWinners) : "unknown",
+    usualPlannedRewardToRisk: profile.plannedRewardToRisk ?? "not enough trades with a stop and target",
+    setupWinRate: setup ? setup.winRate : "no record for this setup",
   };
 }
 
@@ -80,7 +101,10 @@ export function buildTradeEvidence(scope: Scope, tradeId: string): TradeEvidence
     ...shared(scope, habits),
     findings: habits.findings.filter((finding) => finding.evidence.includes(tradeId)),
     trade: briefOf(result, habits.usual),
-    context: tradeContext(allClosed.find((item) => item.id === tradeId), allClosed, result),
+    context: {
+      ...tradeContext(allClosed.find((item) => item.id === tradeId), allClosed, result),
+      ...styleComparison(allClosed.find((item) => item.id === tradeId), result, habits.profile),
+    },
   };
 }
 

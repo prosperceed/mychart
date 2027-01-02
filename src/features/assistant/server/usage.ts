@@ -21,12 +21,13 @@ export async function storeCall<T>(run: () => Promise<T>): Promise<T> {
 export async function assertWithinLimit(store: AssistantStore, profileId: string, feature: UsageFeature, now: number) {
   const config = aiConfig();
   const chat = feature === "chat";
-  const limit = chat ? config.dailyChats : config.dailyReports;
-  const features: UsageFeature[] = chat ? ["chat"] : ["weekly_review", "trade_review"];
+  const market = feature === "market_context";
+  const limit = market ? config.dailyMarket : chat ? config.dailyChats : config.dailyReports;
+  const features: UsageFeature[] = market ? ["market_context"] : chat ? ["chat"] : ["weekly_review", "trade_review"];
   const used = await storeCall(() => store.countUsage(profileId, features, Math.floor(now / DAY) * DAY));
   if (used < limit) return;
   await record(store, { profileId, feature, status: "limited", model: null, error: null }, null, null);
-  throw new ApiError(`You have used today's ${limit} ${chat ? "questions" : "reviews"}. They reset at 00:00 UTC.`, 429);
+  throw new ApiError(`You have used today's ${limit} ${market ? "market briefings" : chat ? "questions" : "reviews"}. They reset at 00:00 UTC.`, 429);
 }
 
 export async function record(

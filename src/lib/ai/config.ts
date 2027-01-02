@@ -16,6 +16,8 @@ export function aiConfig() {
     dailyChats: env.AI_DAILY_CHAT_LIMIT,
     reportTimeoutMs: env.AI_REPORT_TIMEOUT_MS,
     chatTimeoutMs: env.AI_CHAT_TIMEOUT_MS,
+    dailyMarket: env.AI_DAILY_MARKET_LIMIT,
+    marketTimeoutMs: env.AI_MARKET_TIMEOUT_MS,
   };
 }
 

@@ -1,7 +1,7 @@
 import type { AuthSession } from "@/features/auth/schemas/auth.schema";
 import type { StoredReport } from "../schemas/report.schema";
 
-export type UsageFeature = "weekly_review" | "trade_review" | "chat";
+export type UsageFeature = "weekly_review" | "trade_review" | "chat" | "market_context";
 export type UsageStatus = "ok" | "error" | "cached" | "limited" | "refused";
 
 export interface UsageEntry {

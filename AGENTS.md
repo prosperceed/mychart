@@ -86,7 +86,7 @@ Prompt 4: trades and performance
 Prompt 5: AI assistant
 Build the assistant on Groq, server-side only.
 • Use openai/gpt-oss-120b for reviews and openai/gpt-oss-20b for light tasks, with model names in config. Confirm both are still listed as production models
-• Code computes every number and detects patterns: oversizing after losses, revenge trading, overtrading, holding losers longer than winners, moved stops, weak symbols or hours. The model only explains those results
+• Code computes every number and detects patterns: oversizing after losses, revenge trading, overtrading, holding losers longer than winners, moved stops, weak symbols or hours. The model only explains those results. In market context mode the model may also cite figures from the dated sources it found, and must link them
 • Each finding cites the trades behind it and states the sample size. With too little data, say so
 • Features: weekly review, single-trade review, questions about the trader’s own history
 • Groq structured outputs do not work together with streaming or tool use, so keep report generation (strict schema, validated with Zod) separate from chat (streaming)

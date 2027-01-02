@@ -4,13 +4,19 @@ import { useAssistantStore } from "../store/assistant-store";
 
 let streamImpl: (onText: (text: string) => void) => Promise<void> = async () => undefined;
 let reportImpl: () => Promise<unknown> = async () => ({});
+let marketImpl: () => Promise<unknown> = async () => ({});
+let lastChat: unknown = null;
 
 vi.mock("./assistant-api", () => ({
-  streamAnswer: (_request: unknown, onText: (text: string) => void) => streamImpl(onText),
+  streamAnswer: (request: unknown, onText: (text: string) => void) => {
+    lastChat = request;
+    return streamImpl(onText);
+  },
   requestReport: () => reportImpl(),
+  requestMarket: () => marketImpl(),
 }));
 
-const { askAssistant, newConversation, runReview } = await import("./use-assistant-thread");
+const { askAssistant, newConversation, runMarket, runReview } = await import("./use-assistant-thread");
 const facts = {} as FactSheet;
 
 beforeEach(() => {
@@ -48,5 +54,17 @@ describe("assistant conversation", () => {
     expect(useAssistantStore.getState().turns[0]).toMatchObject({ result: { status: "done", report: { headline: "Calm week" } } });
     newConversation();
     expect(useAssistantStore.getState().turns).toEqual([]);
+  });
+
+  it("keeps a market question out of the trading chat and fills its briefing", async () => {
+    const request = { symbol: "EUR/USD", assetClass: "forex" as const, question: "What is on this week?" };
+    useAssistantStore.getState().askMarket(request);
+    const market = useAssistantStore.getState().turns[1];
+    marketImpl = async () => ({ briefing: { content: "## In brief\nQuiet week.", sources: [], generatedAt: 1, withheld: false }, cached: false });
+    await runMarket(market.id, request);
+    expect(useAssistantStore.getState().turns[1]).toMatchObject({ kind: "market", result: { status: "done", cached: false } });
+    streamImpl = async (onText) => onText("Fine.");
+    await askAssistant("How did I do?", facts);
+    expect(lastChat).toMatchObject({ messages: [{ role: "user", content: "How did I do?" }] });
   });
 });

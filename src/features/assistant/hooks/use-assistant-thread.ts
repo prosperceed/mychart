@@ -2,7 +2,8 @@
 
 import { useAssistantStore, type Turn } from "../store/assistant-store";
 import type { FactSheet, ReportRequest } from "../schemas/evidence.schema";
-import { requestReport, streamAnswer } from "./assistant-api";
+import type { MarketRequest } from "../schemas/market.schema";
+import { requestMarket, requestReport, streamAnswer } from "./assistant-api";
 
 export const REMEMBERED_QUESTIONS = 6;
 
@@ -12,7 +13,8 @@ type Message = { role: "user" | "assistant"; content: string };
 
 function history(turns: Turn[]): Message[] {
   return turns
-    .flatMap((turn): Message[] => {
+    .flatMap((turn, index): Message[] => {
+      if (turn.kind === "user" && turns[index + 1]?.kind === "market") return [];
       if (turn.kind === "user") return [{ role: "user", content: turn.content }];
       if (turn.kind === "answer" && turn.content) return [{ role: "assistant", content: turn.content }];
       return [];
@@ -65,5 +67,16 @@ export async function runReview(turnId: string, request: ReportRequest) {
     patch(turnId, { result: { status: "done", report, cached } });
   } catch (failure) {
     patch(turnId, { result: { status: "error", message: failure instanceof Error ? failure.message : "The assistant is unavailable right now." } });
+  }
+}
+
+export async function runMarket(turnId: string, request: MarketRequest) {
+  const { patch } = useAssistantStore.getState();
+  patch(turnId, { result: { status: "loading" } });
+  try {
+    const { briefing, cached } = await requestMarket(request);
+    patch(turnId, { result: { status: "done", briefing, cached } });
+  } catch (failure) {
+    patch(turnId, { result: { status: "error", message: failure instanceof Error ? failure.message : "Market context is unavailable right now." } });
   }
 }

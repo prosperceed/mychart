@@ -20,7 +20,7 @@ export const reviewSeverityEnum = pgEnum("review_severity", [
 
 export const aiReportKindEnum = pgEnum("ai_report_kind", ["weekly", "trade"]);
 
-export const aiUsageFeatureEnum = pgEnum("ai_usage_feature", ["weekly_review", "trade_review", "chat"]);
+export const aiUsageFeatureEnum = pgEnum("ai_usage_feature", ["weekly_review", "trade_review", "chat", "market_context"]);
 
 export const aiUsageStatusEnum = pgEnum("ai_usage_status", ["ok", "error", "cached", "limited", "refused"]);
 

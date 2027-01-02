@@ -140,23 +140,29 @@ src/features/analytics/
 src/features/assistant/
 ├── patterns/     # Pattern detectors, thresholds in one file (THRESHOLDS, PATTERN_RULES)
 ├── evidence/     # Builds the weekly, single-trade and chat requests from trade results
+├── profile/      # Trading style profile: sessions, symbols, setups, hold times, reward to risk, sizing
+├── market/       # Safe markdown-lite parser for market briefings
 ├── schemas/      # Zod schemas for requests, the model's report and stored reports
-├── server/       # Report and chat services, prompts, grounding, signal guard, limits, store
+├── server/       # Report, chat and market services, prompts, grounding, signal guard, output guard, limits, store
 ├── hooks/        # Browser API calls, chat streaming, report mutation
 ├── store/        # Assistant panel state
 └── components/   # Panel, weekly review, trade review, findings, chat
-src/lib/ai/       # Groq client (fetch, no SDK), model config and cost estimates
+src/lib/ai/       # Groq client (fetch, no SDK), browser search call, model config and cost estimates
 ```
 
 **Who computes what.** Code computes every number and detects every pattern: oversizing after losses, revenge trading, overtrading, holding losers longer than winners, widened stops and weak symbols or hours. Each finding carries its sample size, its rule and the IDs of the trades behind it. Below a pattern's minimum sample it reports "not enough data". The model only explains these findings. Trades still live in the browser, so the browser runs the detectors and sends a Zod-validated request. The server validates it again.
 
 **Reports and chat stay separate.** Groq structured outputs do not work with streaming or tool use. So reports call `completeStructured` with a strict JSON schema generated from Zod, and the answer is validated with Zod again. `groundReport` then drops any pattern that was not measured as found and any trade ID the code did not cite, and uses the code's sample sizes. Chat streams plain text through `streamChat`, answering from a fact sheet that code prepares.
 
+**Style profile and honest verdicts.** `buildStyleProfile` measures how the trader usually trades: top symbols, results by session (UTC), setups, median hold time of winners and losers, planned and realized reward to risk, long share and sizing spread. It goes into every request. A single-trade review also gets `styleComparison`, which puts that trade beside the profile, so the model judges the decision against the trader's own habits rather than the outcome.
+
+**Market context.** The composer switches between *My trading* and *Markets*. In Markets mode, `POST /api/assistant/market` takes a symbol, asset class and optional question. `completeWithSearch` calls Groq with the `browser_search` tool, without streaming or structured output, and returns the answer with the pages it read. The prompt asks for fixed sections (in brief, what is scheduled, what markets expect, how markets have reacted before, scenarios, what to watch, sources) and conditional scenarios only. Figures in a briefing come from the dated sources it cites, not from Mychart's code. `containsTradeInstruction` withholds any answer that drifts into entries, targets, stops or calls, and signal questions are answered from code. Briefings are cached in the shared market cache for an hour per symbol and question, have their own daily limit (`AI_DAILY_MARKET_LIMIT`, default 10) and time limit (`AI_MARKET_TIMEOUT_MS`), and render through a parser that allows only headings, bullets, bold and http(s) links.
+
 **Models.** `AI_MODEL_REVIEW` (default `openai/gpt-oss-120b`) writes weekly reviews and answers chat. `AI_MODEL_LIGHT` (default `openai/gpt-oss-20b`) writes single-trade reviews.
 
 **Guardrails.** The system prompt forbids signals, predictions and position instructions. `signal-guard.ts` answers signal requests from code without calling the model. Notes and imported text are sent as quoted JSON data, and the prompt says to ignore instructions inside them. Every route checks the session and only works on the requester's own data.
 
-**Limits and logging.** Daily limits per user (`AI_DAILY_REPORT_LIMIT`, `AI_DAILY_CHAT_LIMIT`) reset at 00:00 UTC. Every request writes an `ai_usage` row with feature, status (ok, error, cached, limited, refused), model, tokens, estimated cost and time taken. Reports are cached in `ai_reports` by a hash of the prompt version, model and request, and their findings are copied to `habit_observations`. Calls to Groq time out (`AI_REPORT_TIMEOUT_MS`, `AI_CHAT_TIMEOUT_MS`), and database calls time out after 8 s with a clear message. The assistant panel is lazy-loaded. The measured findings show without the model, and the rest of the workspace does not depend on it.
+**Limits and logging.** Daily limits per user (`AI_DAILY_REPORT_LIMIT`, `AI_DAILY_CHAT_LIMIT`, `AI_DAILY_MARKET_LIMIT`) reset at 00:00 UTC. Every request writes an `ai_usage` row with feature, status (ok, error, cached, limited, refused), model, tokens, estimated cost and time taken. Reports are cached in `ai_reports` by a hash of the prompt version, model and request, and their findings are copied to `habit_observations`. Calls to Groq time out (`AI_REPORT_TIMEOUT_MS`, `AI_CHAT_TIMEOUT_MS`), and database calls time out after 8 s with a clear message. The assistant panel is lazy-loaded. The measured findings show without the model, and the rest of the workspace does not depend on it.
 
 **Stop history.** Editing a saved trade's stop appends `{ at, from, to }` to `trade.stopChanges`, which the widened-stop check reads. Trades logged before this change have no history.
 
