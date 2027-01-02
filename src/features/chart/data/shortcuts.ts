@@ -24,6 +24,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["Ctrl", "K"], label: "Search symbols" },
       { keys: ["/"], label: "Indicators" },
       { keys: ["Alt", "R"], label: "Reset chart view" },
+      { keys: ["Alt", "G"], label: "Go to a date" },
       { keys: ["Shift", "+ / −"], label: "Zoom in / out" },
       { keys: ["Shift", "← / →"], label: "Scroll left / right" },
       { keys: ["Alt", "S"], label: "Download a snapshot" },

@@ -5,6 +5,7 @@ import {
   ArrowUturnLeftIcon,
   ArrowUturnRightIcon,
   BellIcon,
+  CalendarDaysIcon,
   Cog6ToothIcon,
   VariableIcon,
   CameraIcon,
@@ -67,6 +68,9 @@ export function TopBar({ actions, displayName }: { actions: ChartActions; displa
         <ToolbarButton label="Layouts" hint="Ctrl S" onClick={() => openDialog("layouts")} className="px-2">
           <RectangleStackIcon className={ICON} aria-hidden="true" />
           <span className="hidden text-[0.8125rem] lg:inline">Layouts</span>
+        </ToolbarButton>
+        <ToolbarButton label="Go to date" hint="Alt G" onClick={() => openDialog("go-to-date")}>
+          <CalendarDaysIcon className={ICON} aria-hidden="true" />
         </ToolbarButton>
         <ToolbarButton label="Chart settings" onClick={() => openDialog("chart-settings")}>
           <Cog6ToothIcon className={ICON} aria-hidden="true" />

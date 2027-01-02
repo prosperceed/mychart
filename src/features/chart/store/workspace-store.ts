@@ -16,6 +16,7 @@ export type WorkspaceDialog =
   | "trade"
   | "import-trades"
   | "account"
+  | "go-to-date"
   | null;
 
 export interface AlertDraft {

@@ -12,6 +12,7 @@ import type { EngineEvents } from "./engine-events";
 import { PERIODS } from "./klinechart-periods";
 
 const PAGE_SIZE = 500;
+const MAX_HISTORY_PAGES = 20;
 
 const toKLine = (candle: Candle): KLineData => ({ ...candle, timestamp: candle.time });
 
@@ -138,6 +139,27 @@ export class DataController {
       this.unsubscribe = null;
     },
   };
+
+  async loadUntil(time: number, maxPages = MAX_HISTORY_PAGES): Promise<"reached" | "earliest"> {
+    const source = this.source;
+    if (!source) return "earliest";
+    const key = this.key(source);
+    let pages = 0;
+    while ((this.raw[0]?.time ?? Infinity) > time && pages < maxPages) {
+      const older = await this.request(source, this.raw[0]?.time).catch(() => []);
+      if (key !== this.rawKey) return "earliest";
+      const fresh = older.filter((candle) => candle.time < (this.raw[0]?.time ?? Infinity));
+      if (fresh.length === 0) break;
+      this.raw = [...fresh, ...this.raw];
+      pages += 1;
+    }
+    if (pages > 0) this.chart.resetData();
+    return (this.raw[0]?.time ?? Infinity) <= time ? "reached" : "earliest";
+  }
+
+  earliestTime(): number | null {
+    return this.raw[0]?.time ?? null;
+  }
 
   private emitLast() {
     const last = this.raw.at(-1);

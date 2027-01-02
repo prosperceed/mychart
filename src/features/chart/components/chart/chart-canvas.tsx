@@ -14,6 +14,7 @@ import { AlertToasts } from "./alert-toasts";
 import { ChartBackdrop } from "./chart-backdrop";
 import { ChartStatusOverlay } from "./chart-status-overlay";
 import { DrawingHint } from "./drawing-hint";
+import { LatestButton } from "./latest-button";
 
 export function ChartCanvas({ actions }: { actions: ChartActions }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -50,6 +51,7 @@ export function ChartCanvas({ actions }: { actions: ChartActions }) {
       <ChartStatusOverlay />
       <DrawingHint />
       <SelectionBar actions={actions} />
+      <LatestButton />
       <AlertToasts />
     </div>
   );

@@ -44,6 +44,7 @@ export interface ChartEngineEvents {
   alertMove: { id: string; price: number };
   dataStatus: DataStatus;
   lastCandle: { close: number; open: number; time: number } | null;
+  viewAtLatest: boolean;
 }
 
 export type EngineListener<K extends keyof ChartEngineEvents> = (
@@ -70,6 +71,8 @@ export interface ChartEngine {
   moveDrawing(id: string, points: DrawingPoint[]): void;
   straightenDrawing(id: string): void;
   nudgeDrawing(id: string, step: { bars: number; pixels: number }): void;
+  goToTime(time: number): Promise<"reached" | "earliest">;
+  scrollToLatest(): void;
   removeDrawing(id: string): void;
   setDrawingsVisible(visible: boolean): void;
   setDrawingsLocked(locked: boolean): void;

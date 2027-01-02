@@ -33,6 +33,7 @@ export function useEngineEvents(engine: ChartEngine | null) {
         if (status.state !== "ready") feed().setLast(null);
       }),
       engine.on("lastCandle", (last) => feed().setLast(last)),
+      engine.on("viewAtLatest", (atLatest) => feed().setAtLatest(atLatest)),
     ];
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
   }, [engine]);

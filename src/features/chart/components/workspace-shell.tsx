@@ -14,6 +14,7 @@ import { DrawingToolbar } from "./drawing-toolbar/drawing-toolbar";
 import { ChartServicesProvider } from "./providers/chart-services";
 import { SidePanel } from "./side-panel/side-panel";
 import { useCompactLayout } from "../hooks/use-compact-layout";
+import { useDocumentTitle } from "../hooks/use-document-title";
 import { useExpandedChartSync } from "../hooks/use-expanded-chart";
 import { useMobileHistory } from "../hooks/use-mobile-history";
 import { useMobileStore } from "../store/mobile-store";
@@ -37,6 +38,7 @@ function WorkspaceLayout({ displayName }: { displayName: string }) {
   usePositionAutoClose();
   const actions = useChartActions();
   useKeyboardShortcuts(actions);
+  useDocumentTitle();
   const { compact, landscape } = useCompactLayout();
   const expanded = useMobileStore((state) => state.expanded);
   useMobileHistory(compact);

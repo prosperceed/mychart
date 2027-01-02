@@ -9,6 +9,7 @@ import { useWorkspaceStore } from "../../store/workspace-store";
 import { AlertDialog } from "./alert-dialog";
 import { ChartSettingsDialog } from "./chart-settings/chart-settings-dialog";
 import { DrawingSettingsDialog } from "./drawing-settings/drawing-settings-dialog";
+import { GoToDateDialog } from "./go-to-date-dialog";
 import { IndicatorsDialog } from "./indicators-dialog";
 import { LayoutsDialog } from "./layouts-dialog";
 import { ShortcutsDialog } from "./shortcuts-dialog";
@@ -28,6 +29,7 @@ export function DialogHost() {
       {dialog === "chart-settings" ? <ChartSettingsDialog /> : null}
       {dialog === "drawing-settings" ? <DrawingSettingsDialog /> : null}
       {dialog === "alert" ? <AlertDialog /> : null}
+      {dialog === "go-to-date" ? <GoToDateDialog /> : null}
       {account && dialog === "trade" ? <TradeDialog accountId={account.id} /> : null}
       {account && dialog === "import-trades" ? <ImportDialog accountId={account.id} /> : null}
       {account && dialog === "account" ? <AccountDialog key={account.id} account={account} /> : null}

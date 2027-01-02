@@ -30,6 +30,8 @@ import { renderTradeMarkers } from "./klinechart-trades";
 import { PALETTE } from "./klinechart-theme";
 
 
+const SCROLL_MS = 300;
+
 export class KLineChartEngine implements ChartEngine {
   private readonly chart: Chart;
   private readonly events = new EngineEvents();
@@ -64,6 +66,7 @@ export class KLineChartEngine implements ChartEngine {
     this.events.on("dataStatus", (status) => {
       if (status.state === "ready") this.alerts.render();
     });
+    chart.subscribeAction("onVisibleRangeChange", this.onVisibleRange);
     this.observer = new ResizeObserver(() => chart.resize());
     this.observer.observe(container);
     container.addEventListener("dblclick", this.onDoubleClick);
@@ -130,6 +133,27 @@ export class KLineChartEngine implements ChartEngine {
   straightenDrawing(id: string) { this.drawings.straighten(id); }
 
   nudgeDrawing(id: string, step: { bars: number; pixels: number }) { this.drawings.nudge(id, step); }
+
+  async goToTime(time: number): Promise<"reached" | "earliest"> {
+    const result = await this.data.loadUntil(time);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const earliest = this.data.earliestTime();
+    this.chart.scrollToTimestamp(earliest !== null ? Math.max(time, earliest) : time, SCROLL_MS);
+    return result;
+  }
+
+  scrollToLatest() { this.chart.scrollToRealTime(SCROLL_MS); }
+
+  private atLatest = true;
+
+  private readonly onVisibleRange = (range?: unknown) => {
+    const realTo = (range as { realTo?: number } | undefined)?.realTo;
+    if (realTo === undefined) return;
+    const atLatest = realTo >= this.chart.getDataList().length;
+    if (atLatest === this.atLatest) return;
+    this.atLatest = atLatest;
+    this.events.emit("viewAtLatest", atLatest);
+  };
 
   removeDrawing(id: string) { this.drawings.remove(id); }
 
