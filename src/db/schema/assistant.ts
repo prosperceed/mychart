@@ -101,3 +101,18 @@ export const habitObservations = pgTable(
   },
   (table) => [index("habit_observations_report_idx").on(table.reportId)],
 );
+
+export const assistantConversations = pgTable(
+  "assistant_conversations",
+  {
+    id: uuid("id").primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    turns: jsonb("turns").$type<unknown[]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("assistant_conversations_profile_updated_idx").on(table.profileId, table.updatedAt)],
+);

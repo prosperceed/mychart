@@ -92,12 +92,15 @@ export const factSheetSchema = z.object({
 
 export const reportRequestSchema = z.discriminatedUnion("kind", [weeklyEvidenceSchema, tradeEvidenceSchema]);
 
+const chatMessageSchema = z.union([
+  z.object({ role: z.literal("user"), content: z.string().trim().min(1).max(2000) }),
+  z.object({ role: z.literal("assistant"), content: z.string().trim().min(1).max(8000) }),
+]);
+
 export const chatRequestSchema = z.object({
-  messages: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(2000) }))
-    .min(1)
-    .max(20),
+  messages: z.array(chatMessageSchema).min(1).max(20),
   facts: factSheetSchema,
+  resume: z.boolean().optional(),
 });
 
 export type Stats = z.infer<typeof statsSchema>;

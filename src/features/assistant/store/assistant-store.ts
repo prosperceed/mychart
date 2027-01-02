@@ -1,27 +1,19 @@
 import { create } from "zustand";
-import type { MarketBriefing, MarketRequest } from "../schemas/market.schema";
-import type { StoredReport } from "../schemas/report.schema";
+import type { SavedConversation, Turn } from "../schemas/conversation.schema";
+import type { MarketRequest } from "../schemas/market.schema";
 
-export type ReviewResult = { status: "loading" } | { status: "done"; report: StoredReport; cached: boolean } | { status: "error"; message: string };
-
-export type MarketResult = { status: "loading" } | { status: "done"; briefing: MarketBriefing; cached: boolean } | { status: "error"; message: string };
+export type { MarketResult, ReviewResult, Turn } from "../schemas/conversation.schema";
 
 export type AssistantMode = "trading" | "markets";
 
-export type Turn =
-  | { id: string; kind: "user"; content: string }
-  | { id: string; kind: "answer"; content: string; done: boolean }
-  | { id: string; kind: "review"; scope: "weekly"; result?: ReviewResult }
-  | { id: string; kind: "review"; scope: "trade"; tradeId: string; result?: ReviewResult }
-  | { id: string; kind: "habits" }
-  | { id: string; kind: "market"; request: MarketRequest; result?: MarketResult };
-
 interface AssistantState {
+  conversationId: string;
   turns: Turn[];
   pending: boolean;
   error: string | null;
   expanded: boolean;
   mode: AssistantMode;
+  saveFailed: boolean;
   push: (turn: Turn) => void;
   patch: (id: string, change: Partial<Turn>) => void;
   setPending: (pending: boolean) => void;
@@ -31,18 +23,22 @@ interface AssistantState {
   reviewTrade: (tradeId: string) => void;
   showHabits: () => void;
   setMode: (mode: AssistantMode) => void;
+  setSaveFailed: (saveFailed: boolean) => void;
   askMarket: (request: MarketRequest) => void;
+  open: (conversation: SavedConversation) => void;
   reset: () => void;
 }
 
 const id = () => crypto.randomUUID();
 
 export const useAssistantStore = create<AssistantState>((set) => ({
+  conversationId: id(),
   turns: [],
   pending: false,
   error: null,
   expanded: false,
   mode: "trading",
+  saveFailed: false,
   push: (turn) => set((state) => ({ turns: [...state.turns, turn], error: null })),
   patch: (turnId, change) =>
     set((state) => ({ turns: state.turns.map((turn) => (turn.id === turnId ? ({ ...turn, ...change } as Turn) : turn)) })),
@@ -53,10 +49,12 @@ export const useAssistantStore = create<AssistantState>((set) => ({
   reviewTrade: (tradeId) => set((state) => ({ turns: [...state.turns, { id: id(), kind: "review", scope: "trade", tradeId }], error: null })),
   showHabits: () => set((state) => ({ turns: [...state.turns, { id: id(), kind: "habits" }], error: null })),
   setMode: (mode) => set({ mode }),
+  setSaveFailed: (saveFailed) => set({ saveFailed }),
   askMarket: (request) =>
     set((state) => ({
       turns: [...state.turns, ...(request.question ? [{ id: id(), kind: "user" as const, content: request.question }] : []), { id: id(), kind: "market", request }],
       error: null,
     })),
-  reset: () => set({ turns: [], pending: false, error: null }),
+  open: (conversation) => set({ conversationId: conversation.id, turns: conversation.turns, pending: false, error: null }),
+  reset: () => set({ conversationId: id(), turns: [], pending: false, error: null }),
 }));

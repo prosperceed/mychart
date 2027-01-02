@@ -16,7 +16,7 @@ vi.mock("./assistant-api", () => ({
   requestMarket: () => marketImpl(),
 }));
 
-const { askAssistant, newConversation, runMarket, runReview } = await import("./use-assistant-thread");
+const { askAssistant, continueAnswer, newConversation, runMarket, runReview } = await import("./use-assistant-thread");
 const facts = {} as FactSheet;
 
 beforeEach(() => {
@@ -66,5 +66,19 @@ describe("assistant conversation", () => {
     streamImpl = async (onText) => onText("Fine.");
     await askAssistant("How did I do?", facts);
     expect(lastChat).toMatchObject({ messages: [{ role: "user", content: "How did I do?" }] });
+  });
+
+  it("keeps a stopped answer and continues it in the same turn", async () => {
+    streamImpl = async (onText) => {
+      onText("You lose most on SO");
+      throw new DOMException("stopped", "AbortError");
+    };
+    await askAssistant("Which symbols cost me the most?", facts);
+    const answer = useAssistantStore.getState().turns[1];
+    expect(answer).toMatchObject({ kind: "answer", done: true, stopped: true });
+    streamImpl = async (onText) => onText("SOL and ETH.");
+    await continueAnswer(answer.id, facts);
+    expect(useAssistantStore.getState().turns[1]).toMatchObject({ content: "You lose most on SOL and ETH.", stopped: false });
+    expect(lastChat).toMatchObject({ resume: true, messages: [{ role: "user" }, { role: "assistant", content: "You lose most on" }] });
   });
 });

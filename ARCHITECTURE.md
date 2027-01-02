@@ -59,7 +59,7 @@ src/
 - **Identity & audit:** `profiles` (`role`, `status`, preferences, `trading_rules`), `audit_logs`
 - **Trading & journal:** `trading_accounts` (`base_currency`), `account_cashflows` (`deposit` | `withdrawal`), `trades` (`source`: `manual` | `csv` | `broker`, exact `numeric` money/quantities, UTC `timestamptz`, unique `(account_id, external_id)` for duplicate detection), `trade_fills` (partial fills), `journal_notes`, `tags`, `trade_tags`
 - **Charting:** `watchlists`, `watchlist_items`, `chart_layouts` (`chart_type`, `indicators` JSONB), `drawings` (per user, layout, symbol, timeframe)
-- **Assistant:** `ai_reports`, `habit_observations`
+- **Assistant:** `ai_reports`, `habit_observations`, `assistant_conversations`
 
 ## Chart Workspace
 
@@ -142,6 +142,7 @@ src/features/assistant/
 ├── evidence/     # Builds the weekly, single-trade and chat requests from trade results
 ├── profile/      # Trading style profile: sessions, symbols, setups, hold times, reward to risk, sizing
 ├── market/       # Safe markdown-lite parser for market briefings
+├── conversation/ # Saving chats: serialization, titles, debounced sync, resuming stopped answers
 ├── schemas/      # Zod schemas for requests, the model's report and stored reports
 ├── server/       # Report, chat and market services, prompts, grounding, signal guard, output guard, limits, store
 ├── hooks/        # Browser API calls, chat streaming, report mutation
@@ -163,6 +164,10 @@ src/lib/ai/       # Groq client (fetch, no SDK), browser search call, model conf
 **Guardrails.** The system prompt forbids signals, predictions and position instructions. `signal-guard.ts` answers signal requests from code without calling the model. Notes and imported text are sent as quoted JSON data, and the prompt says to ignore instructions inside them. Every route checks the session and only works on the requester's own data.
 
 **Limits and logging.** Daily limits per user (`AI_DAILY_REPORT_LIMIT`, `AI_DAILY_CHAT_LIMIT`, `AI_DAILY_MARKET_LIMIT`) reset at 00:00 UTC. Every request writes an `ai_usage` row with feature, status (ok, error, cached, limited, refused), model, tokens, estimated cost and time taken. Reports are cached in `ai_reports` by a hash of the prompt version, model and request, and their findings are copied to `habit_observations`. Calls to Groq time out (`AI_REPORT_TIMEOUT_MS`, `AI_CHAT_TIMEOUT_MS`), and database calls time out after 8 s with a clear message. The assistant panel is lazy-loaded. The measured findings show without the model, and the rest of the workspace does not depend on it.
+
+**Saved chats.** Each conversation is stored in `assistant_conversations` (one row per chat, turns as Zod-validated JSON, indexed on user and last update). The browser saves 1.2 s after the thread settles, at once when the user switches or starts a chat, and when the tab is hidden. It skips unchanged chats. Finished reviews and briefings are saved with their results, so reopening a chat never calls the model. Anything still loading is saved as interrupted, with Try again. `/api/assistant/conversations` lists, reads, saves and deletes. Every query filters on the requester's profile, and a save to another user's ID updates nothing and returns 404. Each user keeps the 50 most recent chats, up to 200 turns each. The assistant opens on the latest chat.
+
+**Continuing a stopped answer.** A stopped or cut-off answer keeps its text and shows Continue. The browser drops a half-written last word and sends the history with `resume: true`. The server then checks that the last message is the assistant's and adds its own instruction to continue without repeating. The continuation streams into the same answer.
 
 **Stop history.** Editing a saved trade's stop appends `{ at, from, to }` to `trade.stopChanges`, which the widened-stop check reads. Trades logged before this change have no history.
 

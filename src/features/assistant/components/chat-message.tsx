@@ -2,15 +2,25 @@
 
 import { StreamingText } from "@/components/aicss/streaming-text/StreamingText";
 import { TextResponse } from "@/components/aicss/text-response/TextResponse";
-interface ChatTurn {
-  role: "user" | "assistant";
-  content: string;
-}
+import { useAssistantStore } from "../store/assistant-store";
 import { AssistantAvatar } from "./assistant-avatar";
 import { CopyButton } from "./copy-button";
 import { ThinkingIndicator } from "./thinking-indicator";
 
-export function ChatMessage({ turn, live }: { turn: ChatTurn; live: boolean }) {
+interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface ChatMessageProps {
+  turn: ChatTurn;
+  live: boolean;
+  stopped?: boolean;
+  onContinue?: () => void;
+}
+
+export function ChatMessage({ turn, live, stopped = false, onContinue }: ChatMessageProps) {
+  const pending = useAssistantStore((state) => state.pending);
   if (turn.role === "user") {
     return (
       <div className="flex justify-end motion-safe:animate-[mc-pop-in_var(--motion-base)_var(--ease-calm)]">
@@ -33,8 +43,23 @@ export function ChatMessage({ turn, live }: { turn: ChatTurn; live: boolean }) {
           </TextResponse>
         )}
         {live ? null : (
-          <div className="opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-            <CopyButton text={turn.content} />
+          <div className="flex items-center gap-2">
+            {stopped && onContinue ? (
+              <>
+                <span className="text-[0.625rem] text-fg-subtle">Stopped</span>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={onContinue}
+                  className="inline-flex h-6 items-center rounded-full border border-border bg-surface px-2.5 text-[0.6875rem] font-medium text-fg-muted transition-colors hover:border-border-strong hover:text-fg disabled:opacity-50"
+                >
+                  Continue
+                </button>
+              </>
+            ) : null}
+            <div className="opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+              <CopyButton text={turn.content} />
+            </div>
           </div>
         )}
       </div>

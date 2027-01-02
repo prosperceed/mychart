@@ -13,8 +13,9 @@ const textResponse = (body: ReadableStream<Uint8Array> | string) =>
   new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 
 export async function answerQuestion(store: AssistantStore, session: AuthSession, request: ChatRequest, now = Date.now()): Promise<Response> {
-  const question = request.messages.at(-1);
-  if (!question || question.role !== "user") throw new ApiError("Ask a question to continue.", 400);
+  const last = request.messages.at(-1);
+  const question = request.resume ? request.messages.findLast((message) => message.role === "user") : last;
+  if (!question || question.role !== "user" || last?.role !== (request.resume ? "assistant" : "user")) throw new ApiError("Ask a question to continue.", 400);
   if (asksForSignal(question.content)) {
     void store
       .profileId(session)
@@ -30,7 +31,7 @@ export async function answerQuestion(store: AssistantStore, session: AuthSession
   try {
     const stream = await streamChat({
       model,
-      messages: chatMessages(request.facts, request.messages),
+      messages: chatMessages(request.facts, request.messages, request.resume === true),
       timeoutMs: config.chatTimeoutMs,
       onFinish: ({ usage, error }) => void record(store, { profileId, feature: "chat", status: error ? "error" : "ok", model, error }, usage, startedAt),
     });

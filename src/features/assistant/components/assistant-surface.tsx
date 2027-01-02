@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { buildFactSheet } from "../evidence/build";
 import { useAssistantScope } from "../hooks/use-assistant-scope";
+import { useConversationSync } from "../hooks/use-conversation-sync";
 import { useMarketRequest } from "../hooks/use-market-request";
-import { askAssistant, stopAssistant } from "../hooks/use-assistant-thread";
+import { askAssistant, continueAnswer, stopAssistant } from "../hooks/use-assistant-thread";
 import { useAssistantStore } from "../store/assistant-store";
 import { AssistantComposer } from "./assistant-composer";
 import { AssistantGreeting } from "./assistant-greeting";
@@ -17,6 +18,7 @@ const NOTES = { trading: "Educational feedback on your own trades, not financial
 
 export function AssistantSurface({ roomy }: { roomy: boolean }) {
   const { scope, loading } = useAssistantScope();
+  useConversationSync();
   const turns = useAssistantStore((state) => state.turns);
   const error = useAssistantStore((state) => state.error);
   const mode = useAssistantStore((state) => state.mode);
@@ -27,6 +29,9 @@ export function AssistantSurface({ roomy }: { roomy: boolean }) {
   const ask = (question: string) => {
     if (mode === "markets") askMarket(market.build(question));
     else if (facts) void askAssistant(question, facts);
+  };
+  const resume = (answerId: string) => {
+    if (facts) void continueAnswer(answerId, facts);
   };
   const starters = mode === "markets" ? marketStarters(market.symbol) : STARTERS;
   const note = NOTES[mode];
@@ -60,7 +65,7 @@ export function AssistantSurface({ roomy }: { roomy: boolean }) {
         <>
           <div ref={scroller} className={cn("relative min-h-0 flex-1 overflow-y-auto py-5", roomy ? "px-8" : "px-4")} aria-live="polite">
             <div className={cn("space-y-6", width)}>
-              <AssistantThread turns={turns} scope={scope} />
+              <AssistantThread turns={turns} scope={scope} onContinue={resume} />
               {error ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger-tint px-3 py-2 text-[0.75rem] leading-relaxed text-danger">{error}</p> : null}
             </div>
           </div>

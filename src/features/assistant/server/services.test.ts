@@ -14,7 +14,8 @@ vi.mock("@/lib/ai/groq-client", () => ({
     return completeStructured(...args);
   },
 }));
-vi.mock("@/lib/ai/groq-stream", () => ({ streamChat: vi.fn() }));
+const streamChat = vi.fn(async () => new ReadableStream<Uint8Array>());
+vi.mock("@/lib/ai/groq-stream", () => ({ streamChat }));
 
 const { createReport } = await import("./report-service");
 const { answerQuestion } = await import("./chat-service");
@@ -105,5 +106,16 @@ describe("answerQuestion", () => {
     const response = await answerQuestion(store, session, { messages: [{ role: "user", content: "Should I buy BTC now?" }], facts });
     expect(await response.text()).toMatch(/can't give buy or sell signals/);
     expect(usage.map((entry) => entry.status)).toEqual(["refused"]);
+  });
+
+  it("continues a stopped answer with the server's own instruction", async () => {
+    const { store } = memoryStore();
+    const facts = { currency: "USD", timezone: "Etc/UTC", habitWindowDays: 90, habits: stats, profile, findings: [], allTime: stats, bySymbol: [], byHour: [], recentTrades: [] };
+    const messages = [{ role: "user" as const, content: "Which symbols cost me the most?" }, { role: "assistant" as const, content: "You lose most on" }];
+    await expect(answerQuestion(store, session, { messages, facts })).rejects.toThrow(/Ask a question/);
+    await answerQuestion(store, session, { messages, facts, resume: true });
+    const sent = (streamChat.mock.calls.at(-1) as unknown as [{ messages: Array<{ role: string; content: string }> }])[0].messages;
+    expect(sent.at(-2)).toEqual({ role: "assistant", content: "You lose most on" });
+    expect(sent.at(-1)).toMatchObject({ role: "user", content: expect.stringMatching(/^Continue your previous answer/) });
   });
 });

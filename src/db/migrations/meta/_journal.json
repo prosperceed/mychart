@@ -64,6 +64,13 @@
       "when": 1798885610180,
       "tag": "0008_market_context_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798887241645,
+      "tag": "0009_assistant_conversations",
+      "breakpoints": true
     }
   ]
 }
