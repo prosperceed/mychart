@@ -1,35 +1,53 @@
 "use client";
 
-import { BellIcon, Cog6ToothIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { BellIcon, Cog6ToothIcon, EllipsisVerticalIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { PositionTradeButton } from "@/features/trades/components/position-trade-button";
 import { POSITION_TOOLS } from "@/features/trades/position/draft-from-position";
 import { cn } from "@/lib/utils";
 import { TOOL_META } from "../../data/drawing-tools";
 import { TOOL_CAPABILITIES } from "../../data/tool-styles";
 import type { ChartActions } from "../../hooks/use-chart-actions";
+import { useDraggable } from "../../hooks/use-draggable";
 import { useDrawingEditor } from "../../hooks/use-drawing-editor";
 import { useDrawingStore } from "../../store/drawing-store";
 import { useWorkspaceStore } from "../../store/workspace-store";
-import type { LineStyle } from "../../types/engine";
+import type { Drawing, LineStyle } from "../../types/engine";
 import { ColorField } from "../settings/color-field";
 import { ToolbarButton } from "../toolbar-button";
 
 const NEXT_LINE_STYLE: Record<LineStyle, LineStyle> = { solid: "dashed", dashed: "dotted", dotted: "solid" };
 const LINE_CLASS: Record<LineStyle, string> = { solid: "border-solid", dashed: "border-dashed", dotted: "border-dotted" };
 const ALERTABLE = new Set(["horizontal_line", "horizontal_ray"]);
+const POSITION_KEY = "mychart:selection-bar-position";
 
 export function SelectionBar({ actions }: { actions: ChartActions }) {
   const selected = useDrawingStore((state) => state.selected);
+  return selected ? <SelectionCard selected={selected} actions={actions} /> : null;
+}
+
+function SelectionCard({ selected, actions }: { selected: Drawing; actions: ChartActions }) {
   const openDrawingSettings = useWorkspaceStore((state) => state.openDrawingSettings);
   const openAlertDialog = useWorkspaceStore((state) => state.openAlertDialog);
   const update = useDrawingEditor(selected);
-  if (!selected) return null;
-
+  const { ref, handleProps } = useDraggable(POSITION_KEY);
   const caps = TOOL_CAPABILITIES[selected.tool];
   const { style } = selected;
 
   return (
-    <div className="pointer-events-auto absolute top-3 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-border bg-surface/95 p-1 shadow-[0_14px_36px_-18px_rgba(0,0,0,0.5)] backdrop-blur">
+    <div
+      ref={ref}
+      data-placed="false"
+      className="pointer-events-auto absolute top-3 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-border bg-surface/95 p-1 shadow-[0_14px_36px_-18px_rgba(0,0,0,0.5)] backdrop-blur data-[placed=true]:translate-x-0"
+    >
+      <button
+        type="button"
+        aria-label="Move toolbar. Drag, or use the arrow keys. Double-click to put it back"
+        title="Drag to move · double-click to reset"
+        {...handleProps}
+        className="inline-flex h-8 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-fg-subtle transition-colors hover:bg-surface-subtle hover:text-fg active:cursor-grabbing"
+      >
+        <EllipsisVerticalIcon className="h-4 w-4" aria-hidden="true" />
+      </button>
       <span className="px-2 text-[0.75rem] font-medium whitespace-nowrap text-fg-muted">{TOOL_META[selected.tool].label}</span>
       {caps.line ? (
         <>
