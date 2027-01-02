@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useMobileStore } from "./mobile-store";
 import { DEFAULT_WATCHLIST } from "../data/instruments";
 import { DEFAULT_FAVOURITE_TIMEFRAMES } from "../market/timeframes";
 import { TIMEFRAMES, type Instrument, type Timeframe } from "../types/market";
@@ -66,7 +67,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   notice: null,
   setNotice: (notice) => set({ notice }),
   togglePanel: (panel) => set((state) => ({ panel: state.panel === panel ? null : panel })),
-  openPanel: (panel) => set({ panel }),
+  openPanel: (panel) => {
+    set({ panel });
+    useMobileStore.getState().openView(panel);
+  },
   openDialog: (dialog, symbolQuery = "") => set({ dialog, symbolQuery }),
   openDrawingSettings: (drawingId) => set({ dialog: "drawing-settings", drawingId }),
   openAlertDialog: (alertDraft) => set({ dialog: "alert", alertDraft }),

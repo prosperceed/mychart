@@ -12,6 +12,8 @@ import {
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import type { ChartActions } from "../../hooks/use-chart-actions";
+import { useCompactLayout } from "../../hooks/use-compact-layout";
+import { setChartExpanded } from "../../hooks/use-expanded-chart";
 import { useDrawingStore } from "../../store/drawing-store";
 import { useWorkspaceStore } from "../../store/workspace-store";
 import { ToolbarButton } from "../toolbar-button";
@@ -24,6 +26,7 @@ const ICON = "h-[18px] w-[18px]";
 const Divider = () => <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden="true" />;
 
 export function TopBar({ actions, displayName }: { actions: ChartActions; displayName: string }) {
+  const { compact } = useCompactLayout();
   const openDialog = useWorkspaceStore((state) => state.openDialog);
   const openAlertDialog = useWorkspaceStore((state) => state.openAlertDialog);
   const canUndo = useDrawingStore((state) => state.past.length > 0);
@@ -71,7 +74,7 @@ export function TopBar({ actions, displayName }: { actions: ChartActions; displa
         <ToolbarButton label="Download snapshot" hint="Alt S" onClick={actions.screenshot}>
           <CameraIcon className={ICON} aria-hidden="true" />
         </ToolbarButton>
-        <ToolbarButton label="Full screen" hint="Shift F" onClick={actions.toggleFullscreen} className="hidden sm:inline-flex">
+        <ToolbarButton label="Full screen" hint={compact ? undefined : "Shift F"} onClick={compact ? () => void setChartExpanded(true) : actions.toggleFullscreen}>
           <ArrowsPointingOutIcon className={ICON} aria-hidden="true" />
         </ToolbarButton>
         <Divider />

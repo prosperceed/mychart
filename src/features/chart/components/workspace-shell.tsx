@@ -13,6 +13,13 @@ import { DialogHost } from "./dialogs/dialog-host";
 import { DrawingToolbar } from "./drawing-toolbar/drawing-toolbar";
 import { ChartServicesProvider } from "./providers/chart-services";
 import { SidePanel } from "./side-panel/side-panel";
+import { useCompactLayout } from "../hooks/use-compact-layout";
+import { useExpandedChartSync } from "../hooks/use-expanded-chart";
+import { useMobileHistory } from "../hooks/use-mobile-history";
+import { useMobileStore } from "../store/mobile-store";
+import { ExpandControls } from "./mobile/expand-controls";
+import { MobileNav } from "./mobile/mobile-nav";
+import { MobileView } from "./mobile/mobile-view";
 import { StatusBar } from "./status-bar/status-bar";
 import { TopBar } from "./top-bar/top-bar";
 import type { ProviderAvailability } from "../types/market";
@@ -30,20 +37,29 @@ function WorkspaceLayout({ displayName }: { displayName: string }) {
   usePositionAutoClose();
   const actions = useChartActions();
   useKeyboardShortcuts(actions);
+  const { compact, landscape } = useCompactLayout();
+  const expanded = useMobileStore((state) => state.expanded);
+  useMobileHistory(compact);
+  useExpandedChartSync();
+  const chrome = !expanded;
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-bg text-fg">
-      <TopBar actions={actions} displayName={displayName} />
-      <div className="flex min-h-0 flex-1">
+      {chrome ? <TopBar actions={actions} displayName={displayName} /> : null}
+      <div className="relative flex min-h-0 flex-1">
         <DrawingToolbar actions={actions} />
         {hydrated ? (
           <ChartCanvas actions={actions} />
         ) : (
           <div className="flex-1 bg-bg" role="status" aria-label="Restoring your workspace" />
         )}
-        <SidePanel />
+        {compact ? null : <SidePanel />}
+        {compact && landscape && chrome ? <MobileNav vertical /> : null}
+        {compact ? <MobileView /> : null}
+        <ExpandControls />
       </div>
-      <StatusBar />
+      {chrome && !(compact && landscape) ? <StatusBar /> : null}
+      {compact && !landscape && chrome ? <MobileNav vertical={false} /> : null}
       <DialogHost />
     </div>
   );
